@@ -273,9 +273,23 @@ function initLoginForm() {
         'success',
     );
     window.setTimeout(() => {
-      window.location.href = 'index.html';
+      window.location.href = getPostLoginRedirectUrl();
     }, 600);
   });
+}
+
+/**
+ * Returns a safe post-login redirect URL from the query string, or index.html.
+ *
+ * @return {string} Relative target URL after authentication.
+ */
+function getPostLoginRedirectUrl() {
+  const params = new URLSearchParams(window.location.search);
+  const redirect = params.get('redirect') || '';
+  if (/^reservations\.html([?#].*)?$/.test(redirect)) {
+    return redirect;
+  }
+  return 'index.html';
 }
 
 /**
@@ -365,18 +379,18 @@ function initRegisterForm() {
 
     showFormFeedback(
         feedbackEl,
-        '¡Cuenta creada con éxito! Redirigiendo al inicio...',
+        '¡Cuenta creada con éxito! Redirigiendo...',
         'success',
     );
     window.setTimeout(() => {
-      window.location.href = 'index.html';
+      window.location.href = getPostLoginRedirectUrl();
     }, 600);
   });
 }
 
 document.addEventListener('DOMContentLoaded', () => {
   if (window.JetlagAuth && window.JetlagAuth.getActiveSession()) {
-    window.location.href = 'index.html';
+    window.location.href = getPostLoginRedirectUrl();
     return;
   }
   initAuthTabs();
