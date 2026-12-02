@@ -14,6 +14,7 @@ Colores base definidos en `assets/css/variables.css`:
 | Texto / Fondo claro | `#fff` / `#000` | Contraste base |
 | Bordes de formulario / divisor | `#d9dce1` | `--color-border` |
 | Superficie sutil de sección | `#f7f8fa` | `--color-surface-subtle` |
+| Texto secundario sobre fondo claro | `#5a5d66` | `--color-text-secondary` (ya usado en `auth.css`; ahora tokenizado; contraste WCAG AA) |
 | Estado de error (texto / fondo) | `#c62828` / `#fdecea` | `--color-status-error` / `--color-status-error-bg` (contraste WCAG AA) |
 | Estado de éxito (texto / fondo) | `#2e7d32` / `#edf7ed` | `--color-status-success` / `--color-status-success-bg` (contraste WCAG AA) |
 
