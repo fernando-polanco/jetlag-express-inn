@@ -12,6 +12,10 @@ Colores base definidos en `assets/css/variables.css`:
 | Calificación (estrellas) | `#fbb234` | Amarillo/dorado |
 | Texto secundario en footer | `#b6b7b9` | Gris claro |
 | Texto / Fondo claro | `#fff` / `#000` | Contraste base |
+| Bordes de formulario / divisor | `#d9dce1` | `--color-border` |
+| Superficie sutil de sección | `#f7f8fa` | `--color-surface-subtle` |
+| Estado de error (texto / fondo) | `#c62828` / `#fdecea` | `--color-status-error` / `--color-status-error-bg` (contraste WCAG AA) |
+| Estado de éxito (texto / fondo) | `#2e7d32` / `#edf7ed` | `--color-status-success` / `--color-status-success-bg` (contraste WCAG AA) |
 
 ## 2. Tipografías
 
