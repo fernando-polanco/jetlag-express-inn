@@ -737,7 +737,10 @@ document.addEventListener('DOMContentLoaded', () => {
 
   const session = window.JetlagAuth ? window.JetlagAuth.getActiveSession() : null;
   if (!session) {
-    window.location.href = LOGIN_PAGE_URL;
+    const returnTarget = `reservations.html${window.location.search}`
+      + `${window.location.hash}`;
+    window.location.href =
+      `${LOGIN_PAGE_URL}?redirect=${encodeURIComponent(returnTarget)}`;
     return;
   }
 
