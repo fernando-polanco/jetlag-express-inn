@@ -28,9 +28,3 @@ Colores base definidos en `assets/css/variables.css`:
 - **Logotipo:** `assets/images/logo-airplane.svg`
 - **Banners, habitaciones, galería y blog:** `assets/images/banners/`, `assets/images/rooms/`, `assets/images/gallery/`, `assets/images/`
 - **Redes sociales (footer):** SVG locales en `assets/images/social/` (`facebook-icon.svg`, `instagram-icon.svg`, `twitter.svg`, `youtube.svg`).
-
-## 4. Excepciones Técnicas Autorizadas
-
-| Recurso | Tipo | Justificación | Fecha |
-| --- | --- | --- | --- |
-| Google Material Symbols Outlined | CDN (Google Fonts) | Autorizado explícitamente para proveer la iconografía de la interfaz de usuario, manteniendo la misma vía de carga que la fuente `Poppins`. | 2026-12-01 |
