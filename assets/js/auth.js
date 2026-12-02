@@ -286,7 +286,7 @@ function initLoginForm() {
 function getPostLoginRedirectUrl() {
   const params = new URLSearchParams(window.location.search);
   const redirect = params.get('redirect') || '';
-  if (/^reservations\.html([?#].*)?$/.test(redirect)) {
+  if (/^(reservations|account)\.html([?#].*)?$/.test(redirect)) {
     return redirect;
   }
   return 'index.html';

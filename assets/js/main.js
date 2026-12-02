@@ -6,6 +6,7 @@ const AUTOPLAY_INTERVAL_MS = 2500;
 const SESSION_STORAGE_KEY = 'jetlag_session';
 const SESSION_COOKIE_NAME = 'jetlag_session';
 const SESSION_MAX_AGE_SECONDS = 604800;
+const PROFILE_USERS_STORAGE_KEY = 'jetlag_users';
 
 /**
  * Reads a cookie value by name from document.cookie.
@@ -86,6 +87,32 @@ function clearSession() {
 }
 
 /**
+ * Finds the stored user profile matching an email address.
+ *
+ * @param {string} email User email address.
+ * @return {Object|null} Stored user profile or null if not found.
+ */
+function getStoredUserProfile(email) {
+  const raw = window.localStorage.getItem(PROFILE_USERS_STORAGE_KEY);
+  if (!raw || !email) {
+    return null;
+  }
+  try {
+    const users = JSON.parse(raw);
+    if (!Array.isArray(users)) {
+      return null;
+    }
+    const normalized = email.trim().toLowerCase();
+    return users.find(
+        (user) => user && typeof user.email === 'string'
+          && user.email.toLowerCase() === normalized,
+    ) || null;
+  } catch (error) {
+    return null;
+  }
+}
+
+/**
  * Updates the navigation bar elements according to the user's session state.
  */
 function updateNavbarAuthState() {
@@ -94,6 +121,8 @@ function updateNavbarAuthState() {
   const userItem = document.getElementById('nav-user-item');
   const dropdownName = document.getElementById('user-dropdown-name');
   const dropdownEmail = document.getElementById('user-dropdown-email');
+  const userAvatar = document.getElementById('user-menu-avatar');
+  const userIcon = document.getElementById('user-menu-icon');
 
   const session = getActiveSession();
   const isLoggedIn = session !== null;
@@ -114,6 +143,24 @@ function updateNavbarAuthState() {
     }
     if (dropdownEmail) {
       dropdownEmail.textContent = session.email;
+    }
+    const profile = getStoredUserProfile(session.email);
+    const hasAvatar = profile && typeof profile.avatar === 'string'
+      && profile.avatar.startsWith('data:image/');
+    if (userAvatar) {
+      userAvatar.src = hasAvatar ? profile.avatar : '';
+      userAvatar.hidden = !hasAvatar;
+    }
+    if (userIcon) {
+      userIcon.hidden = hasAvatar;
+    }
+  } else {
+    if (userAvatar) {
+      userAvatar.src = '';
+      userAvatar.hidden = true;
+    }
+    if (userIcon) {
+      userIcon.hidden = false;
     }
   }
 }
@@ -164,7 +211,8 @@ function initUserDropdown() {
       clearSession();
       closeDropdown();
       updateNavbarAuthState();
-      if (window.location.pathname.endsWith('reservations.html')) {
+      if (window.location.pathname.endsWith('reservations.html')
+          || window.location.pathname.endsWith('account.html')) {
         window.location.href = 'index.html';
       }
     });
