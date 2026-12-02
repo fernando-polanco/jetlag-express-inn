@@ -34,7 +34,32 @@
               <span class="material-symbols-outlined" aria-hidden="true">search</span>
             </a>
           </li>
-          <li><a href="#book" class="primary-btn">RESERVAR</a></li>
+          <!-- TODO(etapa-2): dinámico -->
+          <li id="nav-reserve-item" hidden>
+            <a href="#book" class="primary-btn">RESERVAR</a>
+          </li>
+          <li id="nav-auth-item">
+            <a href="login.html" class="nav-auth-btn">INICIAR SESIÓN</a>
+          </li>
+          <li id="nav-user-item" class="nav-user-menu" hidden>
+            <button type="button" id="user-menu-btn" class="user-menu-btn" aria-label="Menú de usuario" aria-haspopup="true" aria-expanded="false" aria-controls="user-dropdown">
+              <span class="material-symbols-outlined" aria-hidden="true">account_circle</span>
+            </button>
+            <div id="user-dropdown" class="user-dropdown" hidden>
+              <div class="user-dropdown-header">
+                <span id="user-dropdown-name" class="user-dropdown-name">Huésped</span>
+                <span id="user-dropdown-email" class="user-dropdown-email"></span>
+              </div>
+              <a href="reservations.html" class="user-dropdown-item">
+                <span class="material-symbols-outlined" aria-hidden="true">calendar_month</span>
+                <span>Mis reservas</span>
+              </a>
+              <button type="button" id="logout-btn" class="user-dropdown-item user-dropdown-item--danger">
+                <span class="material-symbols-outlined" aria-hidden="true">logout</span>
+                <span>Cerrar sesión</span>
+              </button>
+            </div>
+          </li>
         </ul>
         <button type="button" id="menu-toggle" class="menu-toggle" aria-label="Abrir menú de navegación" aria-expanded="false" aria-controls="menulist">
           <span class="material-symbols-outlined" aria-hidden="true">menu</span>
