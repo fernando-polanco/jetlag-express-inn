@@ -44,13 +44,18 @@
           <li id="nav-user-item" class="nav-user-menu" hidden>
             <button type="button" id="user-menu-btn" class="user-menu-btn" aria-label="Menú de usuario"
               aria-haspopup="true" aria-expanded="false" aria-controls="user-dropdown">
-              <span class="material-symbols-outlined" aria-hidden="true">account_circle</span>
+              <img id="user-menu-avatar" class="user-menu-avatar" src="" alt="Foto de perfil" hidden>
+              <span id="user-menu-icon" class="material-symbols-outlined" aria-hidden="true">account_circle</span>
             </button>
             <div id="user-dropdown" class="user-dropdown" hidden>
               <div class="user-dropdown-header">
                 <span id="user-dropdown-name" class="user-dropdown-name">Huésped</span>
                 <span id="user-dropdown-email" class="user-dropdown-email"></span>
               </div>
+              <a href="account.html" class="user-dropdown-item">
+                <span class="material-symbols-outlined" aria-hidden="true">person</span>
+                <span>Mi cuenta</span>
+              </a>
               <a href="reservations.html#mis-reservas" class="user-dropdown-item">
                 <span class="material-symbols-outlined" aria-hidden="true">calendar_month</span>
                 <span>Mis reservas</span>
