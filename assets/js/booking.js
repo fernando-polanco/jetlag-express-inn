@@ -4,7 +4,7 @@
 const RESERVATION_CODE_PREFIX = 'JEX';
 const RESERVATION_CODE_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 const RESERVATION_CODE_LENGTH = 6;
-const LOGIN_PAGE_URL = 'login.html';
+const LOGIN_PAGE_URL = 'login.php';
 const BOOKING_EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const TAB_HASHES = {form: '#nueva-reserva', history: '#mis-reservas'};
 const STATUS_LABELS = {confirmed: 'Confirmada', completed: 'Finalizada'};

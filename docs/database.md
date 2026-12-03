@@ -124,3 +124,8 @@ erDiagram
 - **Concurrencia:** `sp_create_reservation` bloquea la habitación (`FOR UPDATE`) antes de evaluar `fn_room_is_available`, serializando peticiones simultáneas sobre una misma habitación. No debe invocarse dentro de una transacción ya abierta en PHP.
 - **Zona horaria:** `Database::connection()` ejecuta `SET time_zone = '<offset>'` al abrir la conexión PDO para alinear `CURDATE()` y `NOW()` con `APP_TIMEZONE` (`America/Merida`).
 - **Migraciones controladas:** Ubicadas en `database/migrations/` (p. ej. `001-phase-0-check-constraints.sql` para añadir restricciones `CHECK` en instalaciones anteriores).
+
+## 7. Respaldo de Autenticación de Huéspedes
+
+- **`users`:** Los registros desde `actions/auth-register.php` insertan cuentas con `role = 'guest'`, `password_hash` generado con `PASSWORD_DEFAULT` y correo único (`uq_users_email`) normalizado a minúsculas mediante `trg_users_before_insert`. `includes/auth_guard.php` consulta `users.is_active` y `users.role` en cada solicitud protegida mediante `User::findById()`.
+- **`login_attempts`:** `User::authenticate()` consulta y registra intentos fallidos por `email` o `ip_address` dentro de la ventana `LOGIN_WINDOW_MINUTES` (15 min) con límite `LOGIN_MAX_ATTEMPTS` (5), limpiando los intentos del correo al autenticar con éxito.

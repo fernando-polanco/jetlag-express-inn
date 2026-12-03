@@ -8,13 +8,14 @@ Este documento da seguimiento al cumplimiento de los requisitos técnicos del pr
 
 - [ ] **Manejo de sesiones de usuario** — *Parcial*
   - **Implementado (Admin):** Sesiones PHP seguras en `src/Security.php` (`startSession`, `login`, `logout`, `requireAdmin`) con cookies `HttpOnly`, `SameSite=Lax`, expiración por inactividad y regeneración de ID.
-  - **Implementado (Prototipo público):** Simulación en `assets/js/main.js` (`window.JetlagAuth`) y `assets/js/booking.js`.
-  - **Pendiente:** Integrar sesiones PHP para huéspedes en vistas públicas (`login.php`, `reservations.php`, `account.php`).
+  - **Implementado (Huéspedes):** `login.php`, `includes/auth_guard.php` (`AuthGuard`), `includes/public-header.php`, `actions/auth-register.php`, `actions/auth-login.php` y `actions/auth-logout.php` con sesión PHP real y estado de navegación renderizado en servidor.
+  - **Implementado (Prototipo público restante):** Simulación en `assets/js/main.js` (`window.JetlagAuth`) y `assets/js/booking.js` para vistas `.html` aún no migradas.
+  - **Pendiente:** Integrar sesiones PHP y `AuthGuard::requireGuest()` al migrar `reservations.php` y `account.php`.
 
 - [ ] **Protección contra ataques básicos** — *Parcial*
-  - **Implementado (Backend):** Sentencias preparadas PDO (`src/Database.php`), `password_hash()` / `password_verify()` y bloqueo de fuerza bruta (`src/User.php`, `login_attempts`), escape HTML (`Security::escape()` / `e()`), tokens CSRF (`Security::csrfToken()`, `Security::requirePost()`), encabezados HTTP (`CSP`, `X-Frame-Options`, `X-Content-Type-Options`, `Referrer-Policy`, `Permissions-Policy`, `COOP`), prevención de *open redirect* (`Security::redirect()`), protección de directorios internos (`.htaccess`) y neutralización de fórmulas CSV (`actions/admin-reservations-export.php`).
-  - **Implementado (Frontend):** Validación y escape en `assets/js/auth.js`, `availability.js`, `booking.js`.
-  - **Pendiente:** Conectar los formularios públicos de huéspedes a endpoints PHP con CSRF y validación servidor.
+  - **Implementado (Backend):** Sentencias preparadas PDO (`src/Database.php`), `password_hash()` / `password_verify()` y bloqueo de fuerza bruta (`src/User.php`, `login_attempts`), escape HTML (`Security::escape()` / `e()`), tokens CSRF (`Security::csrfToken()`, `Security::requirePost()`), encabezados HTTP (`CSP`, `X-Frame-Options`, `X-Content-Type-Options`, `Referrer-Policy`, `Permissions-Policy`, `COOP`), prevención de *open redirect* (`Security::redirect()`, `Security::safeGuestRedirect()`), guardia de roles (`includes/auth_guard.php`), protección de directorios internos (`.htaccess`) y neutralización de fórmulas CSV (`actions/admin-reservations-export.php`).
+  - **Implementado (Frontend):** Validación y consumo con CSRF/JSON en `assets/js/auth.js`, validación y escape en `availability.js` y `booking.js`.
+  - **Pendiente:** Conectar los formularios públicos de disponibilidad, reservas y perfil a endpoints PHP con CSRF y validación servidor.
 
 - [ ] **Administrar un catálogo de una base de datos (incluir búsqueda), con un campo vinculado a otro catálogo de la misma base de datos** — *Parcial*
   - **Implementado:** Catálogo `rooms` vinculado a `room_types` en `database/schema.sql`, lógica en `src/Room.php` y `src/RoomType.php`, y CRUD administrativo completo con búsqueda y filtros en `admin/rooms.php`, `admin/room-form.php`, `admin/room-types.php` y `actions/admin-room-*.php`.
@@ -35,7 +36,7 @@ Este documento da seguimiento al cumplimiento de los requisitos técnicos del pr
   - **Componente:** Separación en capas (`config/`, `includes/`, `src/`, `actions/`, `admin/`, `database/`, `assets/`), estándares PSR-12 / MySQL / Google Style Guides documentados en `AGENTS.md`.
 
 - [ ] **Usar AJAX + JSON con un servicio Web** — *Parcial*
-  - **Implementado:** Búsqueda asíncrona de habitaciones en el panel de administración mediante `fetch` + JSON (`assets/js/admin.js` → `actions/admin-room-search.php`).
+  - **Implementado:** Búsqueda asíncrona de habitaciones en el panel de administración mediante `fetch` + JSON (`assets/js/admin.js` → `actions/admin-room-search.php`) y autenticación de huéspedes (`assets/js/auth.js` → `actions/auth-login.php`, `actions/auth-register.php`).
   - **Pendiente:** Endpoints JSON públicos para consulta de disponibilidad y gestión de reservas de huéspedes.
 
 - [x] **Uso de JavaScript para validación y generación dinámica de contenido** — *Implementado*

@@ -265,6 +265,10 @@ header .user-dropdown-item--danger:hover {
   color: var(--color-status-error);
 }
 
+header .user-dropdown-logout-form {
+  margin: 0;
+}
+
 /*--------carousel---------*/
 .carousel {
   position: relative;

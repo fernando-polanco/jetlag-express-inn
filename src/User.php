@@ -13,8 +13,8 @@ final class User
         $email = trim((string) ($data['email'] ?? ''));
         $password = (string) ($data['password'] ?? '');
         $nameLength = mb_strlen($name);
-        if ($nameLength < 2 || $nameLength > 100) {
-            $errors['name'] = 'El nombre debe tener entre 2 y 100 caracteres.';
+        if ($nameLength < 2 || $nameLength > 100 || preg_match('/[\x00-\x1F\x7F]/', $name) === 1) {
+            $errors['name'] = 'El nombre debe tener entre 2 y 100 caracteres válidos.';
         }
         if (mb_strlen($email) > 190 || filter_var($email, FILTER_VALIDATE_EMAIL) === false) {
             $errors['email'] = 'Ingresa un correo electrónico válido.';
@@ -24,6 +24,16 @@ final class User
                 . PASSWORD_MIN_LENGTH . ' caracteres.';
         } elseif (strlen($password) > 72) {
             $errors['password'] = 'La contraseña no puede superar 72 bytes.';
+        } elseif (preg_match('/[A-Za-z]/', $password) !== 1 || preg_match('/\d/', $password) !== 1) {
+            $errors['password'] = 'La contraseña debe incluir al menos una letra y un número.';
+        }
+        if (array_key_exists('confirm_password', $data)) {
+            $confirm = (string) $data['confirm_password'];
+            if ($confirm === '') {
+                $errors['confirm_password'] = 'Confirma tu contraseña para continuar.';
+            } elseif ($password !== $confirm) {
+                $errors['confirm_password'] = 'Las contraseñas no coinciden.';
+            }
         }
         return $errors;
     }
@@ -51,6 +61,15 @@ final class User
             throw Database::translate($e);
         }
         return (int) $pdo->lastInsertId();
+    }
+
+    public static function emailExists(string $email): bool
+    {
+        $stmt = Database::connection()->prepare(
+            'SELECT 1 FROM users WHERE email = :email LIMIT 1'
+        );
+        $stmt->execute(['email' => strtolower(trim($email))]);
+        return $stmt->fetchColumn() !== false;
     }
 
     public static function findById(int $id): ?array
