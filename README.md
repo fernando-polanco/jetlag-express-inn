@@ -7,8 +7,8 @@ Proyecto de la materia Desarrollo de Aplicaciones Web.
 
 **Etapa 2 (en desarrollo):** migración a backend con **PHP 8.x nativo**, **MySQL/MariaDB (PDO)** y notificaciones por correo electrónico.
 
-- **Implementado:** Base de datos relacional (`database/schema.sql`, `seed.sql`), conexión PDO validada, panel de administración (`/admin/`) con gestión de habitaciones, tipos y reservas, autenticación real de huéspedes (`login.php`, `actions/auth-*.php`, `includes/auth_guard.php`), seguridad (sesiones, CSRF, encabezados HTTP, protección de directorios) y guías técnicas.
-- **Pendiente:** Buscador público de disponibilidad, creación/consulta de reservas y gestión de cuenta desde las vistas públicas (actualmente `index.html`, `availability.html`, `reservations.html` y `account.html` conservan el prototipo de Etapa 1).
+- **Implementado:** Base de datos relacional (`database/schema.sql`, `seed.sql`), conexión PDO validada, panel de administración (`/admin/`) con gestión de habitaciones, tipos y reservas, autenticación real de huéspedes (`login.php`, `actions/auth-*.php`, `includes/auth_guard.php`), catálogo público y buscador de disponibilidad con MySQL (`index.php`, `availability.php`, `actions/availability-search.php`), seguridad (sesiones, CSRF, encabezados HTTP, protección de directorios) y guías técnicas.
+- **Pendiente:** Creación, consulta y cancelación de reservas y gestión de cuenta desde las vistas públicas (actualmente `reservations.html` y `account.html` conservan el prototipo de Etapa 1).
 
 ## Stack tecnológico
 

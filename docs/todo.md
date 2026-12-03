@@ -18,8 +18,8 @@ Este documento da seguimiento al cumplimiento de los requisitos técnicos del pr
   - **Pendiente:** Conectar los formularios públicos de disponibilidad, reservas y perfil a endpoints PHP con CSRF y validación servidor.
 
 - [ ] **Administrar un catálogo de una base de datos (incluir búsqueda), con un campo vinculado a otro catálogo de la misma base de datos** — *Parcial*
-  - **Implementado:** Catálogo `rooms` vinculado a `room_types` en `database/schema.sql`, lógica en `src/Room.php` y `src/RoomType.php`, y CRUD administrativo completo con búsqueda y filtros en `admin/rooms.php`, `admin/room-form.php`, `admin/room-types.php` y `actions/admin-room-*.php`.
-  - **Pendiente:** Exponer el catálogo y búsqueda pública de habitaciones desde PHP en las vistas de huéspedes.
+  - **Implementado:** Catálogo `rooms` vinculado a `room_types` en `database/schema.sql`, lógica en `src/Room.php` (`publicCatalog`, `availableRooms`, `search`) y `src/RoomType.php`, CRUD administrativo completo en `admin/`, catálogo público en `index.php` y consulta de disponibilidad en `availability.php` (`actions/availability-search.php`).
+  - **Pendiente:** Creación y gestión de reservas desde `reservations.php` en Fase 3.
 
 - [x] **Uso de vistas (snapshot), procedimientos almacenados (stored procedure) y disparadores (trigger)** — *Implementado*
   - **Componente:** `database/schema.sql` — 4 vistas (`v_rooms_catalog`, `v_reservations_detail`, `v_dashboard_summary`, `v_room_occupancy_today`), 1 función (`fn_room_is_available`), 7 procedimientos (`sp_search_rooms`, `sp_available_rooms`, `sp_create_reservation`, `sp_cancel_reservation`, `sp_set_reservation_status`, `sp_search_reservations`, `sp_occupancy_report`) y 9 triggers (`trg_*`).
@@ -36,8 +36,8 @@ Este documento da seguimiento al cumplimiento de los requisitos técnicos del pr
   - **Componente:** Separación en capas (`config/`, `includes/`, `src/`, `actions/`, `admin/`, `database/`, `assets/`), estándares PSR-12 / MySQL / Google Style Guides documentados en `AGENTS.md`.
 
 - [ ] **Usar AJAX + JSON con un servicio Web** — *Parcial*
-  - **Implementado:** Búsqueda asíncrona de habitaciones en el panel de administración mediante `fetch` + JSON (`assets/js/admin.js` → `actions/admin-room-search.php`) y autenticación de huéspedes (`assets/js/auth.js` → `actions/auth-login.php`, `actions/auth-register.php`).
-  - **Pendiente:** Endpoints JSON públicos para consulta de disponibilidad y gestión de reservas de huéspedes.
+  - **Implementado:** Búsqueda asíncrona de habitaciones en el panel de administración (`assets/js/admin.js` → `actions/admin-room-search.php`), autenticación de huéspedes (`assets/js/auth.js` → `actions/auth-login.php`, `actions/auth-register.php`) y consulta pública de disponibilidad (`assets/js/availability.js` → `actions/availability-search.php`).
+  - **Pendiente:** Endpoints JSON públicos para creación y cancelación de reservas de huéspedes (Fase 3).
 
 - [x] **Uso de JavaScript para validación y generación dinámica de contenido** — *Implementado*
   - **Componente:** Validación y renderizado dinámico en `assets/js/admin.js`, `assets/js/availability.js`, `assets/js/booking.js`, `assets/js/auth.js`, `assets/js/quick-book.js`, `assets/js/account.js` y `assets/js/main.js`.

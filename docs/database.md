@@ -129,3 +129,9 @@ erDiagram
 
 - **`users`:** Los registros desde `actions/auth-register.php` insertan cuentas con `role = 'guest'`, `password_hash` generado con `PASSWORD_DEFAULT` y correo único (`uq_users_email`) normalizado a minúsculas mediante `trg_users_before_insert`. `includes/auth_guard.php` consulta `users.is_active` y `users.role` en cada solicitud protegida mediante `User::findById()`.
 - **`login_attempts`:** `User::authenticate()` consulta y registra intentos fallidos por `email` o `ip_address` dentro de la ventana `LOGIN_WINDOW_MINUTES` (15 min) con límite `LOGIN_MAX_ATTEMPTS` (5), limpiando los intentos del correo al autenticar con éxito.
+
+## 8. Consulta Pública y Reglas de Disponibilidad
+
+- **Catálogo público (`Room::publicCatalog()`):** Consulta `v_rooms_catalog` filtrando `is_active = 1 AND room_type_active = 1` para exponer en `index.php` únicamente habitaciones y tipos activos con su `id`, `slug`, `name`, `room_type_id`, `room_type_name`, `capacity`, `description` e `image_path`.
+- **Disponibilidad real (`Room::availableRooms()` → `sp_available_rooms`):** El endpoint `GET actions/availability-search.php` valida los parámetros en PHP y delega en `sp_available_rooms(check_in, check_out, total_guests)`, el cual filtra habitaciones activas de tipos activos con `capacity >= total_guests` y evalúa `fn_room_is_available(room_id, check_in, check_out, NULL) = 1`.
+- **Regla de superposición y reservas:** Una habitación se considera ocupada cuando existe una reserva en `reservations` con `status IN ('confirmed', 'completed')` tal que `check_in < fecha_salida_solicitada AND check_out > fecha_llegada_solicitada`. Las reservas con `status = 'cancelled'` no bloquean la disponibilidad.
