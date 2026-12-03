@@ -34,10 +34,10 @@ $pageScripts = $pageScripts ?? [];
         <h2>Enlaces</h2>
         <ul>
           <li><a href="<?= e(url('index.php#home')) ?>">Inicio</a></li>
-          <li><a href="<?= e(url('index.php#about')) ?>">Sobre Nosotros</a></li>
-          <li><a href="<?= e(url('index.php#rooms')) ?>">Habitaciones</a></li>
+          <li><a href="<?= e(url('about.php')) ?>">Sobre Nosotros</a></li>
+          <li><a href="<?= e(url('rooms.php')) ?>">Habitaciones</a></li>
           <li><a href="<?= e(url('index.php#services')) ?>">Servicios</a></li>
-          <li><a href="<?= e(url('index.php#contact')) ?>">Contacto</a></li>
+          <li><a href="<?= e(url('contact.php')) ?>">Contacto</a></li>
         </ul>
       </div>
 
