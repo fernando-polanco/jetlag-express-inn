@@ -500,3 +500,29 @@ footer .contact-item .material-symbols-outlined {
     overflow-wrap: anywhere;
   }
 }
+
+.rooms-catalog-grid {
+  display: grid;
+  gap: 28px;
+  grid-template-columns: 1fr;
+}
+
+@media only screen and (min-width: 768px) {
+  .rooms-catalog-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+@media only screen and (min-width: 1000px) {
+  .rooms-catalog-grid {
+    grid-template-columns: repeat(3, 1fr);
+  }
+}
+
+.hp-field {
+  height: 1px;
+  left: -9999px;
+  overflow: hidden;
+  position: absolute;
+  width: 1px;
+}
