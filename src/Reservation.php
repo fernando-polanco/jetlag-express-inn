@@ -195,7 +195,11 @@ final class Reservation
     public static function markNotified(string $code): void
     {
         Database::connection()
-            ->prepare('UPDATE reservations SET confirmation_sent_at = NOW() WHERE code = :code')
+            ->prepare(
+                "UPDATE reservations
+                 SET confirmation_sent_at = NOW()
+                 WHERE code = :code AND status = 'confirmed'"
+            )
             ->execute(['code' => $code]);
     }
 
@@ -253,6 +257,7 @@ final class Reservation
             'contact_email' => (string) $row['contact_email'],
             'status' => $status,
             'status_label' => self::STATUS_LABELS[$status] ?? $status,
+            'confirmation_sent_at' => $row['confirmation_sent_at'] ?? null,
             'created_at' => (string) $row['created_at'],
             'can_cancel' => $status === 'confirmed' && $checkIn > $today,
             'voucher_url' => App::url('actions/reservation-voucher.php?code=' . rawurlencode($code)),

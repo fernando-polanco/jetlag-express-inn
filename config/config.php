@@ -35,8 +35,26 @@ define('SESSION_IDLE_SECONDS', 1800);
 define('LOGIN_MAX_ATTEMPTS', 5);
 define('LOGIN_WINDOW_MINUTES', 15);
 define('PASSWORD_MIN_LENGTH', 8);
-define('MAIL_FROM_ADDRESS', 'contacto@jetlagexpressinn.com');
-define('MAIL_FROM_NAME', 'Jetlag Express Inn');
+$envMailFromAddress = getenv('MAIL_FROM_ADDRESS');
+$mailFromAddress = $envMailFromAddress !== false && trim($envMailFromAddress) !== ''
+    ? trim($envMailFromAddress)
+    : trim((string) ($localConfig['mail_from_address'] ?? 'contacto@jetlagexpressinn.com'));
+
+$envMailFromName = getenv('MAIL_FROM_NAME');
+$mailFromName = $envMailFromName !== false && trim($envMailFromName) !== ''
+    ? trim($envMailFromName)
+    : trim((string) ($localConfig['mail_from_name'] ?? 'Jetlag Express Inn'));
+
+$envMailReplyTo = getenv('MAIL_REPLY_TO');
+$mailReplyTo = $envMailReplyTo !== false && trim($envMailReplyTo) !== ''
+    ? trim($envMailReplyTo)
+    : trim((string) ($localConfig['mail_reply_to'] ?? $mailFromAddress));
+
+define('MAIL_FROM_ADDRESS', $mailFromAddress);
+define('MAIL_FROM_NAME', $mailFromName);
+define('MAIL_REPLY_TO', $mailReplyTo);
+define('HOTEL_ADDRESS', 'C. 15 410, Paseos de Chenkú, 97219 Mérida, Yucatán.');
+define('HOTEL_PHONE', '+52 (999) 657 5243');
 define('ROOM_IMAGE_DIR', BASE_PATH . '/assets/images/rooms/');
 define('ROOM_IMAGE_PREFIX', 'room-');
 define('ROOM_IMAGE_MAX_BYTES', 2097152);
