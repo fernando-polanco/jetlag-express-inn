@@ -168,7 +168,14 @@ final class Security
         $_SESSION = [];
         if (session_status() === PHP_SESSION_ACTIVE) {
             if (ini_get('session.use_cookies')) {
-                setcookie(session_name(), '', self::cookieParams(time() - 42000));
+                $params = self::cookieParams(0);
+                setcookie(session_name(), '', [
+                    'expires' => time() - 42000,
+                    'path' => $params['path'],
+                    'secure' => $params['secure'],
+                    'httponly' => $params['httponly'],
+                    'samesite' => $params['samesite'],
+                ]);
             }
             session_destroy();
         }
@@ -189,12 +196,22 @@ final class Security
         }
 
         $session = self::currentUser();
-        $user = $session !== null ? User::findById((int) $session['id']) : null;
-        if ($user === null || $user['role'] !== 'admin' || (int) $user['is_active'] !== 1) {
+        $user = $session !== null && isset($session['id'])
+            ? User::findById((int) $session['id'])
+            : null;
+        if ($user === null || (int) $user['is_active'] !== 1) {
             self::logout();
             if ($json) {
-                self::json(['error' => 'No autorizado.'], 401);
+                self::json(['ok' => false, 'error' => 'No autorizado.'], 401);
             }
+            self::redirect('/admin/login.php');
+        }
+
+        if ($user['role'] !== 'admin') {
+            if ($json) {
+                self::json(['ok' => false, 'error' => 'Acceso denegado.'], 403);
+            }
+            self::logout();
             self::redirect('/admin/login.php');
         }
 

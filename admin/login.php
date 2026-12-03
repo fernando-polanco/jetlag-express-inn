@@ -3,8 +3,9 @@
 declare(strict_types=1);
 
 require_once __DIR__ . '/../includes/bootstrap.php';
+require_once __DIR__ . '/../includes/auth_guard.php';
 
-$current = Security::currentUser();
+$current = AuthGuard::currentActiveUser();
 if ($current !== null && $current['role'] === 'admin') {
     Security::redirect('/admin/index.php');
 }
@@ -33,7 +34,7 @@ $flash = Security::pullFlash();
 
   <header>
     <div class="admin-header-inner">
-      <a href="../index.html#home" class="logo">
+      <a href="../index.php#home" class="logo">
         <img src="../assets/images/logo-airplane.svg" alt="Logotipo de Jetlag Express Inn">
         <span class="logo-text">Jetlag Express Inn</span>
       </a>

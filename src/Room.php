@@ -62,14 +62,37 @@ final class Room
         $term = mb_substr(trim($term), 0, 100);
         $status = in_array($status, ['active', 'inactive'], true) ? $status : '';
 
-        return Database::call(
-            'CALL sp_search_rooms(:term, :type_id, :status)',
-            [
-                'term' => addcslashes($term, '%_\\'),
-                'type_id' => max(0, $typeId),
-                'status' => $status,
-            ]
-        );
+        $sql = 'SELECT id, slug, name, room_type_id, room_type_name, room_type_active,
+                       capacity, description, image_path, is_active, created_at, updated_at
+                FROM v_rooms_catalog
+                WHERE 1 = 1';
+        $params = [];
+
+        if ($term !== '') {
+            $like = '%' . addcslashes($term, '%_\\') . '%';
+            $sql .= ' AND (name LIKE :term_name OR description LIKE :term_desc OR room_type_name LIKE :term_type)';
+            $params['term_name'] = $like;
+            $params['term_desc'] = $like;
+            $params['term_type'] = $like;
+        }
+
+        if ($typeId > 0) {
+            $sql .= ' AND room_type_id = :type_id';
+            $params['type_id'] = $typeId;
+        }
+
+        if ($status === 'active') {
+            $sql .= ' AND is_active = 1';
+        } elseif ($status === 'inactive') {
+            $sql .= ' AND is_active = 0';
+        }
+
+        $sql .= ' ORDER BY name';
+
+        $stmt = Database::connection()->prepare($sql);
+        $stmt->execute($params);
+
+        return $stmt->fetchAll();
     }
 
     public static function find(int $id): ?array
@@ -284,12 +307,18 @@ final class Room
         $base = self::slugify($name);
         $slug = $base;
         $suffix = 2;
-        $stmt = Database::connection()->prepare(
-            'SELECT 1 FROM rooms WHERE slug = :slug AND (:exclude_id IS NULL OR id <> :exclude_id)'
-        );
+        $sql = 'SELECT 1 FROM rooms WHERE slug = :slug';
+        if ($excludeId !== null) {
+            $sql .= ' AND id <> :exclude_id';
+        }
+        $stmt = Database::connection()->prepare($sql);
 
         while (true) {
-            $stmt->execute(['slug' => $slug, 'exclude_id' => $excludeId]);
+            $params = ['slug' => $slug];
+            if ($excludeId !== null) {
+                $params['exclude_id'] = $excludeId;
+            }
+            $stmt->execute($params);
             if ($stmt->fetchColumn() === false) {
                 return $slug;
             }

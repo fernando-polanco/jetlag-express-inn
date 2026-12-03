@@ -261,9 +261,9 @@ BEGIN
 END$$
 
 CREATE PROCEDURE sp_search_rooms(
-  IN p_term VARCHAR(100),
+  IN p_term VARCHAR(100) COLLATE utf8mb4_unicode_ci,
   IN p_type_id INT UNSIGNED,
-  IN p_status VARCHAR(10)
+  IN p_status VARCHAR(10) COLLATE utf8mb4_unicode_ci
 )
 BEGIN
   SELECT
@@ -555,8 +555,8 @@ BEGIN
 END$$
 
 CREATE PROCEDURE sp_search_reservations(
-  IN p_term VARCHAR(100),
-  IN p_status VARCHAR(10),
+  IN p_term VARCHAR(100) COLLATE utf8mb4_unicode_ci,
+  IN p_status VARCHAR(10) COLLATE utf8mb4_unicode_ci,
   IN p_from DATE,
   IN p_to DATE
 )

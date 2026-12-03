@@ -53,6 +53,9 @@ require __DIR__ . '/../includes/admin-header.php';
           </div>
           <div class="form-group">
             <button type="submit" class="admin-btn admin-btn--ghost">Buscar</button>
+            <?php if ($term !== '' || $typeId > 0 || $status !== '') : ?>
+              <a href="rooms.php" class="admin-btn admin-btn--ghost">Limpiar</a>
+            <?php endif; ?>
           </div>
         </form>
 
