@@ -336,18 +336,34 @@ Deberías ver **6 tablas base** (`users`, `room_types`, `rooms`, `reservations`,
 
 ## G. Configuración de Correo (SMTP / Sendmail)
 
-`src/Mailer.php` utiliza la función nativa `mail()` de PHP con el remitente definido en `config/config.php` (`MAIL_FROM_ADDRESS` y `MAIL_FROM_NAME`).
+`src/Mailer.php` utiliza la función nativa `mail()` de PHP (sin Composer ni librerías externas). El remitente (`MAIL_FROM_ADDRESS`, `MAIL_FROM_NAME`) y el `Reply-To` (`MAIL_REPLY_TO`) se configuran en `config/config.php` o mediante `config/app.local.php` / variables de entorno, **separados** de las credenciales SMTP del servidor.
 
-### G.1 Windows (`php.ini` + `sendmail.ini`)
+> **Seguridad:** Nunca guardes contraseñas SMTP en `config/config.php`, `config/app.local.example.php` ni en el repositorio Git. Las credenciales viven exclusivamente en `sendmail.ini`, `msmtprc` o variables de entorno locales.
 
-1. En `C:\xampp\php\php.ini`, sección `[mail function]`:
+### G.1 Parámetros de configuración en la aplicación
+
+En `config/app.local.php` (opcional, ignorado por Git) puedes personalizar el remitente y `Reply-To` sin modificar `src/Mailer.php`:
+
+```php
+return [
+    'mail_from_address' => 'contacto@jetlagexpressinn.com',
+    'mail_from_name' => 'Jetlag Express Inn',
+    'mail_reply_to' => 'reservas@jetlagexpressinn.com',
+];
+```
+
+### G.2 Windows (`php.ini` + `sendmail.ini`)
+
+1. Abre `C:\xampp\php\php.ini`, localiza la sección `[mail function]` y configura:
    ```ini
+   [mail function]
    SMTP=smtp.tu-proveedor.com
    smtp_port=587
    sendmail_from=contacto@jetlagexpressinn.com
    sendmail_path="\"C:\xampp\sendmail\sendmail.exe\" -t"
    ```
-2. En `C:\xampp\sendmail\sendmail.ini`:
+   *(Si `sendmail_path` está activo, PHP delega todo el envío a `sendmail.exe`; si usas un servidor SMTP local sin autenticación en el puerto 25, puedes comentar `sendmail_path`.)*
+2. Abre `C:\xampp\sendmail\sendmail.ini` y configura servidor, puerto, cifrado, autenticación y remitente:
    ```ini
    [sendmail]
    smtp_server=smtp.tu-proveedor.com
@@ -356,22 +372,98 @@ Deberías ver **6 tablas base** (`users`, `room_types`, `rooms`, `reservations`,
    auth_username=TU_USUARIO_SMTP
    auth_password=TU_CONTRASENA_SMTP
    force_sender=contacto@jetlagexpressinn.com
+   error_logfile=error.log
+   debug_logfile=debug.log
    ```
-   *(Para pruebas locales sin enviar correos reales, puedes usar Mailpit o MailHog escuchando en `127.0.0.1:1025` con `smtp_ssl=none` y sin autenticación.)*
-3. Reinicia Apache tras modificar `php.ini`.
+   - **Puerto `587` (STARTTLS):** usa `smtp_ssl=tls`.
+   - **Puerto `465` (SMTPS implícito):** usa `smtp_ssl=ssl`.
+   - **Pruebas locales sin correo real (Mailpit / MailHog):**
+     ```ini
+     smtp_server=127.0.0.1
+     smtp_port=1025
+     smtp_ssl=none
+     ; deja auth_username y auth_password comentados o vacíos
+     ```
+3. Reinicia **Apache** desde el Panel de Control de XAMPP para aplicar cambios en `php.ini`.
 
-### G.2 Linux y macOS
+### G.3 Linux (`/opt/lampp/etc/php.ini` + `msmtp`)
 
-XAMPP en Linux/macOS delega `mail()` al binario `sendmail` del sistema (por ejemplo `msmtp` o `postfix`). Configura `sendmail_path` en `php.ini`:
-```ini
-sendmail_path = /usr/sbin/sendmail -t -i
-```
+XAMPP para Linux no incluye `sendmail.exe`, por lo que `mail()` invoca el binario `sendmail` del sistema (recomendado: `msmtp-mta` o `postfix`).
 
-### G.3 Prueba rápida de envío
+1. Instala `msmtp` y su enlace `sendmail`:
+   ```bash
+   sudo apt update && sudo apt install -y msmtp msmtp-mta ca-certificates
+   ```
+2. Crea `/etc/msmtprc` (permisos `600`, propietario `root:daemon` o legible solo por el usuario efectivo de Apache):
+   ```ini
+   defaults
+   auth           on
+   tls            on
+   tls_trust_file /etc/ssl/certs/ca-certificates.crt
+   logfile        /var/log/msmtp.log
 
-```bash
-php -r "require 'includes/bootstrap.php'; var_dump(mail('pruebas@ejemplo.local', 'Prueba XAMPP', 'Mensaje de prueba'));"
-```
+   account        jetlag
+   host           smtp.tu-proveedor.com
+   port           587
+   from           contacto@jetlagexpressinn.com
+   user           TU_USUARIO_SMTP
+   password       TU_CONTRASENA_SMTP
+
+   account default : jetlag
+   ```
+   *(Para puerto `465` con TLS implícito, añade `tls_starttls off`.)*
+3. En `/opt/lampp/etc/php.ini`:
+   ```ini
+   sendmail_path = "/usr/bin/msmtp -t -i"
+   ```
+4. Reinicia Apache (`sudo /opt/lampp/lampp restartapache`).
+
+### G.4 macOS (`/Applications/XAMPP/xamppfiles/etc/php.ini` + `msmtp`)
+
+1. Instala `msmtp` con Homebrew:
+   ```bash
+   brew install msmtp
+   ```
+2. Configura `~/.msmtprc` (o `/opt/homebrew/etc/msmtprc` / `/usr/local/etc/msmtprc` con permisos `600` legibles por el usuario que ejecuta Apache):
+   ```ini
+   defaults
+   auth           on
+   tls            on
+   logfile        /tmp/msmtp.log
+
+   account        jetlag
+   host           smtp.tu-proveedor.com
+   port           587
+   from           contacto@jetlagexpressinn.com
+   user           TU_USUARIO_SMTP
+   password       TU_CONTRASENA_SMTP
+
+   account default : jetlag
+   ```
+3. En `/Applications/XAMPP/xamppfiles/etc/php.ini` indica la ruta real de `msmtp` (`which msmtp`):
+   ```ini
+   sendmail_path = "/opt/homebrew/bin/msmtp -t -i"
+   ```
+   *(En Macs Intel suele ser `/usr/local/bin/msmtp`.)*
+4. Reinicia Apache (`sudo /Applications/XAMPP/xamppfiles/xampp restartapache`).
+
+### G.5 Prueba rápida y diagnóstico SMTP
+
+1. **Verificar configuración cargada por PHP:**
+   - Windows: `C:\xampp\php\php.exe -i | Select-String -Pattern "sendmail|SMTP|smtp_port"`
+   - Linux / macOS: `php -i | grep -E "sendmail|SMTP|smtp_port"`
+2. **Verificar conectividad TCP al servidor SMTP:**
+   - Windows (PowerShell): `Test-NetConnection -ComputerName smtp.tu-proveedor.com -Port 587`
+   - Linux / macOS: `nc -zv smtp.tu-proveedor.com 587`
+3. **Prueba de envío desde CLI (UTF-8):**
+   ```bash
+   php -r "require 'includes/bootstrap.php'; var_dump(mail('pruebas@ejemplo.local', 'Prueba XAMPP', 'Mensaje UTF-8: áéíóú'));"
+   ```
+4. **Revisar registros en caso de fallo:**
+   - **Windows:** `C:\xampp\sendmail\error.log`, `C:\xampp\sendmail\debug.log` y `C:\xampp\php\logs\php_error_log`.
+   - **Linux:** `/var/log/msmtp.log`, `/var/log/mail.log` y `/opt/lampp/logs/php_error_log`.
+   - **macOS:** `/tmp/msmtp.log` y `/Applications/XAMPP/xamppfiles/logs/php_error_log`.
+   - **Aplicación:** `src/Mailer.php` registra cada fallo mediante `error_log()` sin exponer credenciales.
 
 ---
 
