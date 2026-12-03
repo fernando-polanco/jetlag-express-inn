@@ -2,7 +2,7 @@
 
 Este documento da seguimiento al cumplimiento de los requisitos técnicos del proyecto, clasificando cada uno como **Implementado**, **Parcial** o **Pendiente**, junto con los componentes reales que lo respaldan.
 
-> **Estado actual:** **Etapa 2 en desarrollo** (panel administrativo, autenticación, disponibilidad, reservas, cuenta/archivos y endurecimiento AJAX/CSV completados; pendiente cierre integral en Fase 7).
+> **Estado actual:** **Etapa 2 (Fase 7 de integración y QA)**: todas las vistas públicas migradas a PHP (`index.php`, `rooms.php`, `about.php`, `availability.php`, `login.php`, `reservations.php`, `account.php`, `contact.php`), parciales centralizados, simulaciones `localStorage` eliminadas y panel administrativo endurecido. Pendiente validación manual de envío SMTP en entorno configurado.
 
 ## Requisitos del Proyecto
 
@@ -20,8 +20,8 @@ Este documento da seguimiento al cumplimiento de los requisitos técnicos del pr
 - [x] **Uso de vistas (snapshot), procedimientos almacenados (stored procedure) y disparadores (trigger)** — *Implementado*
   - **Componente:** `database/schema.sql` — 4 vistas (`v_rooms_catalog`, `v_reservations_detail`, `v_dashboard_summary`, `v_room_occupancy_today`), 1 función (`fn_room_is_available`), 7 procedimientos (`sp_search_rooms`, `sp_available_rooms`, `sp_create_reservation`, `sp_cancel_reservation`, `sp_set_reservation_status`, `sp_search_reservations`, `sp_occupancy_report`) y 9 triggers (`trg_*`).
 
-- [x] **Manejo de cookies y local storage** — *Implementado*
-  - **Componente:** Cookies de sesión PHP en `src/Security.php` (`jetlag_sid`), además del prototipo frontend en `assets/js/main.js` (`jetlag_session`), `assets/js/auth.js` (`jetlag_users`) y `assets/js/booking.js` (`jetlag_reservations`).
+- [x] **Manejo de cookies y almacenamiento de sesión** — *Implementado*
+  - **Componente:** Cookies de sesión PHP seguras (`jetlag_sid`, `HttpOnly`, `SameSite=Lax`, expiración por inactividad y regeneración de ID) en `src/Security.php`. Las simulaciones legacy en `localStorage` de Etapa 1 fueron eliminadas; la fuente de verdad de usuarios, sesiones, catálogo y reservas es exclusivamente PHP + MySQL.
 
 - [x] **Subir y descargar archivos** — *Implementado*
   - **Implementado (Backend):** Carga validada y segura de imágenes de habitaciones (`src/ImageUploader.php`, `actions/admin-room-save.php`, `actions/admin-room-delete.php`), carga/sustitución/eliminación segura de fotografías de perfil en `assets/uploads/avatars/` (`actions/account-avatar-upload.php`, `actions/account-avatar-delete.php`, `User::updateAvatarPath()`), descarga de reporte CSV de reservas (`actions/admin-reservations-export.php`) y descarga de comprobantes HTML reales de reservas del huésped (`actions/reservation-voucher.php`).
