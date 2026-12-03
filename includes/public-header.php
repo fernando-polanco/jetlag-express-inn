@@ -69,7 +69,7 @@ $hasAvatar = $avatarPath !== '';
                 <span id="user-dropdown-name" class="user-dropdown-name"><?= e($guestUser['name'] ?? 'Huésped') ?></span>
                 <span id="user-dropdown-email" class="user-dropdown-email"><?= e($guestUser['email'] ?? '') ?></span>
               </div>
-              <a href="<?= e(url('account.html')) ?>" class="user-dropdown-item">
+              <a href="<?= e(url('account.php')) ?>" class="user-dropdown-item">
                 <span class="material-symbols-outlined" aria-hidden="true">person</span>
                 <span>Mi cuenta</span>
               </a>

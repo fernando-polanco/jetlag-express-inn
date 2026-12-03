@@ -1,76 +1,11 @@
 'use strict';
 
-const ACCOUNT_USERS_STORAGE_KEY = 'jetlag_users';
-const ACCOUNT_RESERVATIONS_STORAGE_KEY = 'jetlag_reservations';
-const ACCOUNT_LOGIN_URL = 'login.php';
 const ACCOUNT_MIN_NAME_LENGTH = 2;
 const ACCOUNT_EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const ACCOUNT_PHONE_PATTERN = /^[+\d\s()-]{7,20}$/;
-const ALLOWED_IMAGE_MIME_TYPES = ['image/png', 'image/jpeg'];
-const ALLOWED_IMAGE_EXTENSIONS = ['.png', '.jpg', '.jpeg'];
+const ALLOWED_IMAGE_MIME_TYPES = ['image/png', 'image/jpeg', 'image/webp'];
+const ALLOWED_IMAGE_EXTENSIONS = ['.png', '.jpg', '.jpeg', '.webp'];
 const MAX_AVATAR_BYTES = 2 * 1024 * 1024;
-
-/**
- * Reads the simulated list of registered users from localStorage.
- *
- * @return {Array<Object>} Registered user records.
- */
-function getUsers() {
-  const raw = window.localStorage.getItem(ACCOUNT_USERS_STORAGE_KEY);
-  if (!raw) {
-    return [];
-  }
-  try {
-    const parsed = JSON.parse(raw);
-    return Array.isArray(parsed) ? parsed : [];
-  } catch (error) {
-    return [];
-  }
-}
-
-/**
- * Persists the simulated list of registered users to localStorage.
- *
- * @param {Array<Object>} users User records to store.
- */
-function saveUsers(users) {
-  window.localStorage.setItem(ACCOUNT_USERS_STORAGE_KEY, JSON.stringify(users));
-}
-
-/**
- * Updates stored reservations when the user changes their email address.
- *
- * @param {string} previousEmail Previous normalized email.
- * @param {string} nextEmail New normalized email.
- */
-function syncReservationsEmail(previousEmail, nextEmail) {
-  if (previousEmail === nextEmail) {
-    return;
-  }
-  const raw = window.localStorage.getItem(ACCOUNT_RESERVATIONS_STORAGE_KEY);
-  if (!raw) {
-    return;
-  }
-  try {
-    const reservations = JSON.parse(raw);
-    if (!Array.isArray(reservations)) {
-      return;
-    }
-    const updated = reservations.map((item) => {
-      if (item && typeof item.userEmail === 'string'
-          && item.userEmail.toLowerCase() === previousEmail) {
-        return {...item, userEmail: nextEmail};
-      }
-      return item;
-    });
-    window.localStorage.setItem(
-        ACCOUNT_RESERVATIONS_STORAGE_KEY,
-        JSON.stringify(updated),
-    );
-  } catch (error) {
-    // Ignore malformed reservation storage during prototype stage.
-  }
-}
 
 /**
  * Displays or clears a field-level validation error message.
@@ -180,6 +115,9 @@ function validateBirthDate(value) {
   if (value > todayIso) {
     return 'La fecha de nacimiento no puede ser futura.';
   }
+  if (value < '1900-01-01') {
+    return 'La fecha de nacimiento no puede ser anterior a 1900.';
+  }
   return '';
 }
 
@@ -203,7 +141,7 @@ function validatePhone(value) {
 }
 
 /**
- * Validates that a selected file is a PNG or JPG image within the size limit.
+ * Validates that a selected file is a JPG, PNG, or WebP image within 2 MB.
  *
  * @param {File} file Selected file from input[type="file"].
  * @return {string} Error message or empty string if valid.
@@ -219,30 +157,30 @@ function validateAvatarFile(file) {
   const hasValidMime = ALLOWED_IMAGE_MIME_TYPES.includes(file.type);
 
   if (!hasValidExt || !hasValidMime) {
-    return 'Formato no permitido. Selecciona una imagen en formato PNG o JPG.';
+    return 'Formato no permitido. Selecciona una imagen JPG, PNG o WebP.';
   }
-  if (file.size > MAX_AVATAR_BYTES) {
+  if (file.size <= 0 || file.size > MAX_AVATAR_BYTES) {
     return 'La imagen supera el límite de 2 MB. Elige un archivo más ligero.';
   }
   return '';
 }
 
 /**
- * Updates the avatar preview UI in the account page.
+ * Updates the avatar preview UI in the account page and navbar.
  *
- * @param {string} avatarDataUrl Data URL of the profile picture or empty string.
+ * @param {string} avatarUrl URL of the profile picture or empty string.
+ * @param {boolean=} updateNavbar Whether to also update the navbar avatar.
  */
-function renderAvatarPreview(avatarDataUrl) {
+function renderAvatarPreview(avatarUrl, updateNavbar = true) {
   const previewImg = document.getElementById('account-avatar-img');
   const placeholder = document.getElementById('account-avatar-placeholder');
   const uploadBtn = document.getElementById('avatar-upload-btn');
   const removeBtn = document.getElementById('avatar-remove-btn');
 
-  const hasAvatar = typeof avatarDataUrl === 'string'
-    && avatarDataUrl.startsWith('data:image/');
+  const hasAvatar = typeof avatarUrl === 'string' && avatarUrl.length > 0;
 
   if (previewImg) {
-    previewImg.src = hasAvatar ? avatarDataUrl : '';
+    previewImg.src = hasAvatar ? avatarUrl : '';
     previewImg.hidden = !hasAvatar;
   }
   if (placeholder) {
@@ -254,81 +192,68 @@ function renderAvatarPreview(avatarDataUrl) {
   if (removeBtn) {
     removeBtn.hidden = !hasAvatar;
   }
+
+  if (updateNavbar) {
+    const navAvatar = document.getElementById('user-menu-avatar');
+    const navIcon = document.getElementById('user-menu-icon');
+    if (navAvatar) {
+      navAvatar.src = hasAvatar ? avatarUrl : '';
+      navAvatar.hidden = !hasAvatar;
+    }
+    if (navIcon) {
+      navIcon.hidden = hasAvatar;
+    }
+  }
 }
 
 /**
- * Validates, reads, and persists a selected profile image file.
+ * Synchronizes the user's name and email in the navbar dropdown.
  *
- * @param {File} file Image file selected via input or drag-and-drop.
- * @param {function(): string} getCurrentEmail Callback returning active email.
- * @param {HTMLElement|null} errorEl Error display element.
+ * @param {string} name Updated user name.
+ * @param {string} email Updated user email.
  */
-function processAvatarFile(file, getCurrentEmail, errorEl) {
-  const fileError = validateAvatarFile(file);
-  if (fileError) {
-    if (errorEl) {
-      errorEl.textContent = fileError;
-    }
-    return;
+function syncNavbarProfile(name, email) {
+  const dropdownName = document.getElementById('user-dropdown-name');
+  const dropdownEmail = document.getElementById('user-dropdown-email');
+  if (dropdownName) {
+    dropdownName.textContent = name || 'Huésped';
   }
+  if (dropdownEmail) {
+    dropdownEmail.textContent = email || '';
+  }
+}
 
-  const reader = new FileReader();
-  reader.addEventListener('load', () => {
-    const dataUrl = typeof reader.result === 'string' ? reader.result : '';
-    if (!dataUrl.startsWith('data:image/')) {
-      if (errorEl) {
-        errorEl.textContent = 'No se pudo procesar la imagen seleccionada.';
-      }
-      return;
-    }
+/**
+ * Reads the CSRF token from the account form.
+ *
+ * @param {HTMLFormElement} form Account form element.
+ * @return {string} CSRF token value.
+ */
+function getCsrfToken(form) {
+  const tokenInput = form.querySelector('input[name="csrf_token"]');
+  return tokenInput ? tokenInput.value : '';
+}
 
-    const activeEmail = getCurrentEmail().toLowerCase();
-    const users = getUsers();
-    const userIndex = users.findIndex(
-        (user) => user && typeof user.email === 'string'
-          && user.email.toLowerCase() === activeEmail,
-    );
-
-    if (userIndex === -1) {
-      if (errorEl) {
-        errorEl.textContent = 'No se encontró la cuenta activa.';
-      }
-      return;
-    }
-
-    users[userIndex].avatar = dataUrl;
-    try {
-      saveUsers(users);
-    } catch (storageError) {
-      if (errorEl) {
-        errorEl.textContent = 'No hay espacio suficiente en el navegador '
-          + 'para guardar esta imagen.';
-      }
-      return;
-    }
-
-    if (errorEl) {
-      errorEl.textContent = '';
-    }
-    renderAvatarPreview(dataUrl);
-    window.JetlagAuth.updateNavbarAuthState();
-  });
-
-  reader.addEventListener('error', () => {
-    if (errorEl) {
-      errorEl.textContent = 'Ocurrió un error al leer el archivo.';
-    }
-  });
-
-  reader.readAsDataURL(file);
+/**
+ * Parses a JSON response safely.
+ *
+ * @param {Response} response Fetch response.
+ * @return {Promise<Object|null>} Parsed payload or null.
+ */
+async function parseJsonSafe(response) {
+  try {
+    return await response.json();
+  } catch (error) {
+    return null;
+  }
 }
 
 /**
  * Initializes the profile photo upload, drag-and-drop, and removal controls.
  *
- * @param {function(): string} getCurrentEmail Callback returning active email.
+ * @param {Object} config Endpoint URLs and state callbacks.
  */
-function initAvatarControls(getCurrentEmail) {
+function initAvatarControls(config) {
   const avatarPanel = document.getElementById('account-avatar-panel');
   const avatarInput = document.getElementById('avatar-input');
   const uploadBtn = document.getElementById('avatar-upload-btn');
@@ -339,7 +264,87 @@ function initAvatarControls(getCurrentEmail) {
     return;
   }
 
+  let isBusy = false;
+
+  const setBusy = (busy) => {
+    isBusy = busy;
+    uploadBtn.disabled = busy;
+    if (removeBtn) {
+      removeBtn.disabled = busy;
+    }
+  };
+
+  const handleUpload = async (file) => {
+    if (isBusy) {
+      return;
+    }
+    const fileError = validateAvatarFile(file);
+    if (fileError) {
+      if (errorEl) {
+        errorEl.textContent = fileError;
+      }
+      return;
+    }
+
+    if (errorEl) {
+      errorEl.textContent = '';
+    }
+    clearAccountFeedback(config.feedbackEl);
+
+    const previousUrl = config.getCurrentAvatarUrl();
+    const tempPreviewUrl = URL.createObjectURL(file);
+    renderAvatarPreview(tempPreviewUrl, false);
+    setBusy(true);
+
+    const body = new FormData();
+    body.append('csrf_token', config.getCsrfToken());
+    body.append('avatar', file);
+
+    try {
+      const response = await fetch(config.uploadUrl, {
+        method: 'POST',
+        body,
+        credentials: 'same-origin',
+      });
+      const payload = await parseJsonSafe(response);
+
+      if (response.status === 401) {
+        window.location.href = 'login.php?redirect=account.php';
+        return;
+      }
+
+      if (!response.ok || !payload || !payload.ok || !payload.avatar_url) {
+        renderAvatarPreview(previousUrl, true);
+        if (errorEl) {
+          errorEl.textContent = (payload && payload.error)
+            || 'No se pudo subir la fotografía de perfil.';
+        }
+        return;
+      }
+
+      config.setCurrentAvatarUrl(payload.avatar_url);
+      renderAvatarPreview(payload.avatar_url, true);
+      showAccountFeedback(
+          config.feedbackEl,
+          payload.message || 'Foto de perfil actualizada correctamente.',
+          'success',
+      );
+    } catch (error) {
+      renderAvatarPreview(previousUrl, true);
+      if (errorEl) {
+        errorEl.textContent =
+          'Error de conexión al subir la fotografía. Inténtalo de nuevo.';
+      }
+    } finally {
+      URL.revokeObjectURL(tempPreviewUrl);
+      setBusy(false);
+    }
+  };
+
   uploadBtn.addEventListener('click', () => {
+    if (isBusy) {
+      return;
+    }
     if (errorEl) {
       errorEl.textContent = '';
     }
@@ -352,7 +357,7 @@ function initAvatarControls(getCurrentEmail) {
     if (!file) {
       return;
     }
-    processAvatarFile(file, getCurrentEmail, errorEl);
+    handleUpload(file);
     avatarInput.value = '';
   });
 
@@ -379,46 +384,66 @@ function initAvatarControls(getCurrentEmail) {
       if (!file) {
         return;
       }
-      processAvatarFile(file, getCurrentEmail, errorEl);
+      handleUpload(file);
     });
   }
 
   if (removeBtn) {
-    removeBtn.addEventListener('click', () => {
-      const activeEmail = getCurrentEmail().toLowerCase();
-      const users = getUsers();
-      const userIndex = users.findIndex(
-          (user) => user && typeof user.email === 'string'
-            && user.email.toLowerCase() === activeEmail,
-      );
-
-      if (userIndex !== -1) {
-        delete users[userIndex].avatar;
-        saveUsers(users);
+    removeBtn.addEventListener('click', async () => {
+      if (isBusy) {
+        return;
       }
-
       if (errorEl) {
         errorEl.textContent = '';
       }
-      renderAvatarPreview('');
-      window.JetlagAuth.updateNavbarAuthState();
+      clearAccountFeedback(config.feedbackEl);
+      setBusy(true);
+
+      const body = new FormData();
+      body.append('csrf_token', config.getCsrfToken());
+
+      try {
+        const response = await fetch(config.deleteUrl, {
+          method: 'POST',
+          body,
+          credentials: 'same-origin',
+        });
+        const payload = await parseJsonSafe(response);
+
+        if (response.status === 401) {
+          window.location.href = 'login.php?redirect=account.php';
+          return;
+        }
+
+        if (!response.ok || !payload || !payload.ok) {
+          if (errorEl) {
+            errorEl.textContent = (payload && payload.error)
+              || 'No se pudo eliminar la fotografía de perfil.';
+          }
+          return;
+        }
+
+        config.setCurrentAvatarUrl('');
+        renderAvatarPreview('', true);
+        showAccountFeedback(
+            config.feedbackEl,
+            payload.message || 'Foto de perfil eliminada correctamente.',
+            'success',
+        );
+      } catch (error) {
+        if (errorEl) {
+          errorEl.textContent =
+            'Error de conexión al eliminar la fotografía. Inténtalo de nuevo.';
+        }
+      } finally {
+        setBusy(false);
+      }
     });
   }
 }
 
 document.addEventListener('DOMContentLoaded', () => {
-  const session = window.JetlagAuth
-    ? window.JetlagAuth.getActiveSession()
-    : null;
-
-  if (!session) {
-    window.location.href =
-      `${ACCOUNT_LOGIN_URL}?redirect=${encodeURIComponent('account.html')}`;
-    return;
-  }
-
-  let currentEmail = session.email.trim().toLowerCase();
-
+  const section = document.querySelector('.account-section');
   const form = document.getElementById('account-form');
   const nameInput = document.getElementById('account-name');
   const emailInput = document.getElementById('account-email');
@@ -427,35 +452,29 @@ document.addEventListener('DOMContentLoaded', () => {
   const genderSelect = document.getElementById('account-gender');
   const feedbackEl = document.getElementById('account-feedback');
 
-  if (!form || !nameInput || !emailInput || !birthDateInput
+  if (!section || !form || !nameInput || !emailInput || !birthDateInput
       || !phoneInput || !genderSelect) {
     return;
   }
 
-  const users = getUsers();
-  let userRecord = users.find(
-      (user) => user && typeof user.email === 'string'
-        && user.email.toLowerCase() === currentEmail,
-  );
+  const profileUrl = section.dataset.profileUrl
+    || 'actions/account-profile-update.php';
+  const uploadUrl = section.dataset.avatarUploadUrl
+    || 'actions/account-avatar-upload.php';
+  const deleteUrl = section.dataset.avatarDeleteUrl
+    || 'actions/account-avatar-delete.php';
+  let currentAvatarUrl = section.dataset.avatarUrl || '';
 
-  if (!userRecord) {
-    userRecord = {
-      name: session.name || 'Huésped',
-      email: currentEmail,
-      password: '',
-    };
-    users.push(userRecord);
-    saveUsers(users);
-  }
-
-  nameInput.value = userRecord.name || session.name || '';
-  emailInput.value = userRecord.email || session.email || '';
-  birthDateInput.value = userRecord.birthDate || '';
-  phoneInput.value = userRecord.phone || '';
-  genderSelect.value = userRecord.gender || '';
-  renderAvatarPreview(userRecord.avatar || '');
-
-  initAvatarControls(() => currentEmail);
+  initAvatarControls({
+    uploadUrl,
+    deleteUrl,
+    feedbackEl,
+    getCsrfToken: () => getCsrfToken(form),
+    getCurrentAvatarUrl: () => currentAvatarUrl,
+    setCurrentAvatarUrl: (nextUrl) => {
+      currentAvatarUrl = nextUrl;
+    },
+  });
 
   const watchedFields = [
     {input: nameInput, errorId: 'account-name-error'},
@@ -472,7 +491,9 @@ document.addEventListener('DOMContentLoaded', () => {
     });
   });
 
-  form.addEventListener('submit', (event) => {
+  const submitBtn = form.querySelector('button[type="submit"]');
+
+  form.addEventListener('submit', async (event) => {
     event.preventDefault();
     clearAccountFeedback(feedbackEl);
 
@@ -489,6 +510,7 @@ document.addEventListener('DOMContentLoaded', () => {
         birthDateError,
     );
     setAccountFieldError(phoneInput, 'account-phone-error', phoneError);
+    setAccountFieldError(genderSelect, 'account-gender-error', '');
 
     if (nameError || emailError || birthDateError || phoneError) {
       showAccountFeedback(
@@ -499,67 +521,86 @@ document.addEventListener('DOMContentLoaded', () => {
       return;
     }
 
-    const nextName = nameInput.value.trim();
-    const nextEmail = emailInput.value.trim().toLowerCase();
-    const latestUsers = getUsers();
-
-    const duplicateUser = latestUsers.some(
-        (user) => user && typeof user.email === 'string'
-          && user.email.toLowerCase() === nextEmail
-          && user.email.toLowerCase() !== currentEmail,
-    );
-
-    if (duplicateUser) {
-      setAccountFieldError(
-          emailInput,
-          'account-email-error',
-          'Este correo ya está registrado en otra cuenta.',
-      );
-      showAccountFeedback(
-          feedbackEl,
-          'El correo electrónico ingresado pertenece a otra cuenta.',
-          'error',
-      );
-      return;
+    if (submitBtn) {
+      submitBtn.disabled = true;
     }
 
-    const targetIndex = latestUsers.findIndex(
-        (user) => user && typeof user.email === 'string'
-          && user.email.toLowerCase() === currentEmail,
-    );
+    const body = new FormData(form);
 
-    if (targetIndex === -1) {
+    try {
+      const response = await fetch(profileUrl, {
+        method: 'POST',
+        body,
+        credentials: 'same-origin',
+      });
+      const payload = await parseJsonSafe(response);
+
+      if (response.status === 401) {
+        window.location.href = 'login.php?redirect=account.php';
+        return;
+      }
+
+      if (!response.ok || !payload || !payload.ok) {
+        const errors = (payload && payload.errors) || {};
+        setAccountFieldError(
+            nameInput,
+            'account-name-error',
+            errors.name || '',
+        );
+        setAccountFieldError(
+            emailInput,
+            'account-email-error',
+            errors.email || '',
+        );
+        setAccountFieldError(
+            birthDateInput,
+            'account-birthdate-error',
+            errors.birth_date || '',
+        );
+        setAccountFieldError(
+            phoneInput,
+            'account-phone-error',
+            errors.phone || '',
+        );
+        setAccountFieldError(
+            genderSelect,
+            'account-gender-error',
+            errors.gender || '',
+        );
+
+        showAccountFeedback(
+            feedbackEl,
+            (payload && payload.error)
+              || 'No fue posible guardar los cambios.',
+            'error',
+        );
+        return;
+      }
+
+      const updatedUser = payload.user || {};
+      nameInput.value = updatedUser.name || nameInput.value.trim();
+      emailInput.value = updatedUser.email || emailInput.value.trim();
+      birthDateInput.value = updatedUser.birth_date || '';
+      phoneInput.value = updatedUser.phone || '';
+      genderSelect.value = updatedUser.gender || '';
+
+      syncNavbarProfile(nameInput.value, emailInput.value);
+
       showAccountFeedback(
           feedbackEl,
-          'No se pudo localizar tu cuenta para actualizarla.',
+          payload.message || 'Tus datos se actualizaron correctamente.',
+          'success',
+      );
+    } catch (error) {
+      showAccountFeedback(
+          feedbackEl,
+          'Error de conexión al guardar los cambios. Inténtalo de nuevo.',
           'error',
       );
-      return;
+    } finally {
+      if (submitBtn) {
+        submitBtn.disabled = false;
+      }
     }
-
-    latestUsers[targetIndex] = {
-      ...latestUsers[targetIndex],
-      name: nextName,
-      email: nextEmail,
-      birthDate: birthDateInput.value,
-      phone: phoneInput.value.trim(),
-      gender: genderSelect.value,
-    };
-
-    saveUsers(latestUsers);
-    syncReservationsEmail(currentEmail, nextEmail);
-    currentEmail = nextEmail;
-
-    window.JetlagAuth.saveSession({
-      name: nextName,
-      email: nextEmail,
-    });
-    window.JetlagAuth.updateNavbarAuthState();
-
-    showAccountFeedback(
-        feedbackEl,
-        'Tus datos se actualizaron correctamente.',
-        'success',
-    );
   });
 });
