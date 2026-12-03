@@ -5,14 +5,13 @@ declare(strict_types=1);
 final class Security
 {
     private const ALLOWED_GUEST_REDIRECTS = [
-        '/index.html',
         '/index.php',
-        '/availability.html',
+        '/rooms.php',
+        '/about.php',
         '/availability.php',
-        '/reservations.html',
         '/reservations.php',
-        '/account.html',
         '/account.php',
+        '/contact.php',
     ];
 
     public static function startSession(): void

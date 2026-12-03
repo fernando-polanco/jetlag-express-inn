@@ -3,187 +3,13 @@
 const BREAKPOINT_MD = 768;
 const BREAKPOINT_LG = 1000;
 const AUTOPLAY_INTERVAL_MS = 2500;
-const SESSION_STORAGE_KEY = 'jetlag_session';
-const SESSION_COOKIE_NAME = 'jetlag_session';
-const SESSION_MAX_AGE_SECONDS = 604800;
-const PROFILE_USERS_STORAGE_KEY = 'jetlag_users';
 
 /**
- * Reads a cookie value by name from document.cookie.
- *
- * @param {string} name Cookie name.
- * @return {string|null} Decoded cookie value or null if not found.
- */
-function getCookie(name) {
-  const prefix = `${name}=`;
-  const cookies = document.cookie.split(';');
-  for (let i = 0; i < cookies.length; i += 1) {
-    const cookie = cookies[i].trim();
-    if (cookie.startsWith(prefix)) {
-      return decodeURIComponent(cookie.slice(prefix.length));
-    }
-  }
-  return null;
-}
-
-/**
- * Saves the active user session to both localStorage and a cookie.
- *
- * @param {{name: string, email: string}} user Authenticated user details.
- * @return {{name: string, email: string, loggedInAt: string}} Stored session.
- */
-function saveSession(user) {
-  const session = {
-    name: user.name,
-    email: user.email,
-    loggedInAt: new Date().toISOString(),
-  };
-  const serialized = JSON.stringify(session);
-  window.localStorage.setItem(SESSION_STORAGE_KEY, serialized);
-  document.cookie = `${SESSION_COOKIE_NAME}=${encodeURIComponent(serialized)};`
-    + ` path=/; max-age=${SESSION_MAX_AGE_SECONDS}; SameSite=Lax`;
-  return session;
-}
-
-/**
- * Retrieves the current active session from localStorage or cookie.
- *
- * @return {{name: string, email: string, loggedInAt: string}|null} Active session.
- */
-function getActiveSession() {
-  const rawStorage = window.localStorage.getItem(SESSION_STORAGE_KEY);
-  const rawCookie = getCookie(SESSION_COOKIE_NAME);
-  const raw = rawStorage || rawCookie;
-
-  if (!raw) {
-    return null;
-  }
-
-  try {
-    const parsed = JSON.parse(raw);
-    if (!parsed || typeof parsed.email !== 'string' || !parsed.email) {
-      return null;
-    }
-    if (!rawStorage) {
-      window.localStorage.setItem(SESSION_STORAGE_KEY, raw);
-    }
-    if (!rawCookie) {
-      document.cookie = `${SESSION_COOKIE_NAME}=${encodeURIComponent(raw)};`
-        + ` path=/; max-age=${SESSION_MAX_AGE_SECONDS}; SameSite=Lax`;
-    }
-    return parsed;
-  } catch (error) {
-    clearSession();
-    return null;
-  }
-}
-
-/**
- * Clears the active user session from both localStorage and cookies.
- */
-function clearSession() {
-  window.localStorage.removeItem(SESSION_STORAGE_KEY);
-  document.cookie = `${SESSION_COOKIE_NAME}=; path=/; max-age=0; SameSite=Lax`;
-}
-
-/**
- * Finds the stored user profile matching an email address.
- *
- * @param {string} email User email address.
- * @return {Object|null} Stored user profile or null if not found.
- */
-function getStoredUserProfile(email) {
-  const raw = window.localStorage.getItem(PROFILE_USERS_STORAGE_KEY);
-  if (!raw || !email) {
-    return null;
-  }
-  try {
-    const users = JSON.parse(raw);
-    if (!Array.isArray(users)) {
-      return null;
-    }
-    const normalized = email.trim().toLowerCase();
-    return users.find(
-        (user) => user && typeof user.email === 'string'
-          && user.email.toLowerCase() === normalized,
-    ) || null;
-  } catch (error) {
-    return null;
-  }
-}
-
-/**
- * Returns true when the current page renders authentication state from PHP.
- *
- * @return {boolean} Whether server-side PHP auth is active in the header.
- */
-function isServerAuthMode() {
-  return document.querySelector('header[data-auth-source="php"]') !== null;
-}
-
-/**
- * Updates the navigation bar elements according to the user's session state.
- */
-function updateNavbarAuthState() {
-  if (isServerAuthMode()) {
-    return;
-  }
-  const reserveItem = document.getElementById('nav-reserve-item');
-  const authItem = document.getElementById('nav-auth-item');
-  const userItem = document.getElementById('nav-user-item');
-  const dropdownName = document.getElementById('user-dropdown-name');
-  const dropdownEmail = document.getElementById('user-dropdown-email');
-  const userAvatar = document.getElementById('user-menu-avatar');
-  const userIcon = document.getElementById('user-menu-icon');
-
-  const session = getActiveSession();
-  const isLoggedIn = session !== null;
-
-  if (reserveItem) {
-    reserveItem.hidden = !isLoggedIn;
-  }
-  if (authItem) {
-    authItem.hidden = isLoggedIn;
-  }
-  if (userItem) {
-    userItem.hidden = !isLoggedIn;
-  }
-
-  if (isLoggedIn) {
-    if (dropdownName) {
-      dropdownName.textContent = session.name || 'Huésped';
-    }
-    if (dropdownEmail) {
-      dropdownEmail.textContent = session.email;
-    }
-    const profile = getStoredUserProfile(session.email);
-    const hasAvatar = profile && typeof profile.avatar === 'string'
-      && profile.avatar.startsWith('data:image/');
-    if (userAvatar) {
-      userAvatar.src = hasAvatar ? profile.avatar : '';
-      userAvatar.hidden = !hasAvatar;
-    }
-    if (userIcon) {
-      userIcon.hidden = hasAvatar;
-    }
-  } else {
-    if (userAvatar) {
-      userAvatar.src = '';
-      userAvatar.hidden = true;
-    }
-    if (userIcon) {
-      userIcon.hidden = false;
-    }
-  }
-}
-
-/**
- * Initializes the user profile dropdown menu and logout button.
+ * Initializes the user profile dropdown menu.
  */
 function initUserDropdown() {
   const userMenuBtn = document.getElementById('user-menu-btn');
   const userDropdown = document.getElementById('user-dropdown');
-  const logoutBtn = document.getElementById('logout-btn');
 
   if (!userMenuBtn || !userDropdown) {
     return;
@@ -217,26 +43,7 @@ function initUserDropdown() {
       userMenuBtn.focus();
     }
   });
-
-  if (logoutBtn && !logoutBtn.form) {
-    logoutBtn.addEventListener('click', () => {
-      clearSession();
-      closeDropdown();
-      updateNavbarAuthState();
-      if (window.location.pathname.endsWith('reservations.php')
-          || window.location.pathname.endsWith('account.php')) {
-        window.location.href = 'index.php';
-      }
-    });
-  }
 }
-
-window.JetlagAuth = {
-  clearSession,
-  getActiveSession,
-  saveSession,
-  updateNavbarAuthState,
-};
 
 /**
  * Initializes the responsive mobile navigation menu toggle.
@@ -458,7 +265,6 @@ function initAllCarousels() {
 
 document.addEventListener('DOMContentLoaded', () => {
   initMobileMenu();
-  updateNavbarAuthState();
   initUserDropdown();
   initAllCarousels();
 });
