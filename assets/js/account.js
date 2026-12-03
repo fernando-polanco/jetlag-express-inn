@@ -2,7 +2,7 @@
 
 const ACCOUNT_USERS_STORAGE_KEY = 'jetlag_users';
 const ACCOUNT_RESERVATIONS_STORAGE_KEY = 'jetlag_reservations';
-const ACCOUNT_LOGIN_URL = 'login.html';
+const ACCOUNT_LOGIN_URL = 'login.php';
 const ACCOUNT_MIN_NAME_LENGTH = 2;
 const ACCOUNT_EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const ACCOUNT_PHONE_PATTERN = /^[+\d\s()-]{7,20}$/;

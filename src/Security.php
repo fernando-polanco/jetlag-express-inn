@@ -4,6 +4,17 @@ declare(strict_types=1);
 
 final class Security
 {
+    private const ALLOWED_GUEST_REDIRECTS = [
+        '/index.html',
+        '/index.php',
+        '/availability.html',
+        '/availability.php',
+        '/reservations.html',
+        '/reservations.php',
+        '/account.html',
+        '/account.php',
+    ];
+
     public static function startSession(): void
     {
         if (PHP_SAPI === 'cli' || session_status() === PHP_SESSION_ACTIVE) {
@@ -95,15 +106,25 @@ final class Security
         return is_string($token) && hash_equals(self::csrfToken(), $token);
     }
 
-    public static function requirePost(): void
+    public static function requirePost(bool $json = false): void
     {
         if (($_SERVER['REQUEST_METHOD'] ?? '') !== 'POST') {
+            if ($json) {
+                header('Allow: POST');
+                self::json(['ok' => false, 'error' => 'Método no permitido.'], 405);
+            }
             http_response_code(405);
             header('Allow: POST');
             exit('Método no permitido.');
         }
 
         if (!self::verifyCsrf($_POST['csrf_token'] ?? null)) {
+            if ($json) {
+                self::json(
+                    ['ok' => false, 'error' => 'Solicitud inválida o expirada. Recarga la página e inténtalo de nuevo.'],
+                    403
+                );
+            }
             http_response_code(403);
             exit('Solicitud inválida o expirada. Regresa e inténtalo de nuevo.');
         }
@@ -118,6 +139,9 @@ final class Security
             'name' => (string) $user['name'],
             'email' => (string) $user['email'],
             'role' => (string) $user['role'],
+            'avatar_path' => isset($user['avatar_path']) && is_string($user['avatar_path'])
+                ? $user['avatar_path']
+                : null,
         ];
     }
 
@@ -161,12 +185,52 @@ final class Security
 
     public static function redirect(string $path): never
     {
-        if (!str_starts_with($path, '/') || str_starts_with($path, '//') || str_contains($path, '://')) {
+        if (
+            preg_match('/[\x00-\x1F\x7F\\\\]/', $path) === 1
+            || !str_starts_with($path, '/')
+            || str_starts_with($path, '//')
+            || str_contains($path, '://')
+        ) {
             throw new InvalidArgumentException('Solo se permiten redirecciones internas.');
         }
 
         header('Location: ' . App::url($path));
         exit;
+    }
+
+    /**
+     * Valida un destino de redirección para huéspedes contra una lista blanca interna.
+     */
+    public static function safeGuestRedirect(?string $target, string $default = '/index.html'): string
+    {
+        $raw = trim((string) $target);
+        if ($raw === '' || preg_match('/[\x00-\x1F\x7F\\\\]/', $raw) === 1) {
+            return $default;
+        }
+        if (str_starts_with($raw, '//') || str_contains($raw, '://')) {
+            return $default;
+        }
+
+        $candidate = str_starts_with($raw, '/') ? $raw : '/' . $raw;
+        $parts = parse_url($candidate);
+        if ($parts === false || isset($parts['scheme']) || isset($parts['host']) || isset($parts['user'])) {
+            return $default;
+        }
+
+        $path = $parts['path'] ?? '';
+        if (!in_array($path, self::ALLOWED_GUEST_REDIRECTS, true)) {
+            return $default;
+        }
+
+        $safe = $path;
+        if (isset($parts['query']) && $parts['query'] !== '') {
+            $safe .= '?' . $parts['query'];
+        }
+        if (isset($parts['fragment']) && $parts['fragment'] !== '') {
+            $safe .= '#' . $parts['fragment'];
+        }
+
+        return $safe;
     }
 
     public static function json(array $payload, int $status = 200): never

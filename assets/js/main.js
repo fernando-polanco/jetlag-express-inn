@@ -113,9 +113,21 @@ function getStoredUserProfile(email) {
 }
 
 /**
+ * Returns true when the current page renders authentication state from PHP.
+ *
+ * @return {boolean} Whether server-side PHP auth is active in the header.
+ */
+function isServerAuthMode() {
+  return document.querySelector('header[data-auth-source="php"]') !== null;
+}
+
+/**
  * Updates the navigation bar elements according to the user's session state.
  */
 function updateNavbarAuthState() {
+  if (isServerAuthMode()) {
+    return;
+  }
   const reserveItem = document.getElementById('nav-reserve-item');
   const authItem = document.getElementById('nav-auth-item');
   const userItem = document.getElementById('nav-user-item');
@@ -206,7 +218,7 @@ function initUserDropdown() {
     }
   });
 
-  if (logoutBtn) {
+  if (logoutBtn && !logoutBtn.form) {
     logoutBtn.addEventListener('click', () => {
       clearSession();
       closeDropdown();

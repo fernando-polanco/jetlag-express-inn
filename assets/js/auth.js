@@ -1,36 +1,11 @@
 'use strict';
 
-const USERS_STORAGE_KEY = 'jetlag_users';
-const MIN_PASSWORD_LENGTH = 6;
+const MIN_PASSWORD_LENGTH = 8;
+const MAX_PASSWORD_LENGTH = 72;
 const MIN_NAME_LENGTH = 2;
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-
-/**
- * Reads the simulated list of registered users from localStorage.
- *
- * @return {Array<{name: string, email: string, password: string}>} Registered users.
- */
-function getRegisteredUsers() {
-  const raw = window.localStorage.getItem(USERS_STORAGE_KEY);
-  if (!raw) {
-    return [];
-  }
-  try {
-    const parsed = JSON.parse(raw);
-    return Array.isArray(parsed) ? parsed : [];
-  } catch (error) {
-    return [];
-  }
-}
-
-/**
- * Persists the simulated list of registered users in localStorage.
- *
- * @param {Array<{name: string, email: string, password: string}>} users User list.
- */
-function saveRegisteredUsers(users) {
-  window.localStorage.setItem(USERS_STORAGE_KEY, JSON.stringify(users));
-}
+const LETTER_PATTERN = /[A-Za-z]/;
+const DIGIT_PATTERN = /\d/;
 
 /**
  * Displays or clears a validation error message for a specific input field.
@@ -67,6 +42,7 @@ function showFormFeedback(feedbackEl, message, type) {
   feedbackEl.textContent = message;
   feedbackEl.classList.remove('is-error', 'is-success');
   feedbackEl.classList.add(type === 'success' ? 'is-success' : 'is-error');
+  feedbackEl.setAttribute('role', type === 'success' ? 'status' : 'alert');
   feedbackEl.hidden = false;
 }
 
@@ -95,7 +71,7 @@ function validateEmail(email) {
   if (!trimmed) {
     return 'El correo electrónico es obligatorio.';
   }
-  if (!EMAIL_PATTERN.test(trimmed)) {
+  if (trimmed.length > 190 || !EMAIL_PATTERN.test(trimmed)) {
     return 'Ingresa un correo electrónico válido (ej. usuario@dominio.com).';
   }
   return '';
@@ -105,14 +81,24 @@ function validateEmail(email) {
  * Validates a password string.
  *
  * @param {string} password Raw password input.
+ * @param {boolean} enforceComplexity Whether to enforce registration rules.
  * @return {string} Error message or empty string if valid.
  */
-function validatePassword(password) {
+function validatePassword(password, enforceComplexity = false) {
   if (!password) {
     return 'La contraseña es obligatoria.';
   }
+  if (password.length > MAX_PASSWORD_LENGTH) {
+    return `La contraseña no puede superar ${MAX_PASSWORD_LENGTH} caracteres.`;
+  }
+  if (!enforceComplexity) {
+    return '';
+  }
   if (password.length < MIN_PASSWORD_LENGTH) {
     return `La contraseña debe tener al menos ${MIN_PASSWORD_LENGTH} caracteres.`;
+  }
+  if (!LETTER_PATTERN.test(password) || !DIGIT_PATTERN.test(password)) {
+    return 'La contraseña debe incluir al menos una letra y un número.';
   }
   return '';
 }
@@ -128,8 +114,8 @@ function validateName(name) {
   if (!trimmed) {
     return 'El nombre completo es obligatorio.';
   }
-  if (trimmed.length < MIN_NAME_LENGTH) {
-    return `El nombre debe tener al menos ${MIN_NAME_LENGTH} caracteres.`;
+  if (trimmed.length < MIN_NAME_LENGTH || trimmed.length > 100) {
+    return `El nombre debe tener entre ${MIN_NAME_LENGTH} y 100 caracteres.`;
   }
   return '';
 }
@@ -207,6 +193,71 @@ function bindClearOnInput(fields, feedbackEl) {
 }
 
 /**
+ * Submits an authentication form to a PHP endpoint using fetch and JSON.
+ *
+ * @param {HTMLFormElement} form Submitted form element.
+ * @param {HTMLElement} feedbackEl Form feedback banner element.
+ * @param {Object<string, {input: HTMLInputElement, errorId: string}>} fieldMap
+ *     Map of server field error keys to DOM elements.
+ */
+async function submitAuthForm(form, feedbackEl, fieldMap) {
+  const submitBtn = form.querySelector('button[type="submit"]');
+  if (submitBtn) {
+    submitBtn.disabled = true;
+  }
+
+  try {
+    const response = await window.fetch(form.action, {
+      method: 'POST',
+      headers: {
+        'Accept': 'application/json',
+        'X-Requested-With': 'XMLHttpRequest',
+      },
+      body: new FormData(form),
+      credentials: 'same-origin',
+    });
+
+    const data = await response.json();
+
+    if (!response.ok || !data.ok) {
+      if (data.errors && typeof data.errors === 'object') {
+        Object.entries(data.errors).forEach(([key, msg]) => {
+          const target = fieldMap[key];
+          if (target && typeof msg === 'string') {
+            setFieldError(target.input, target.errorId, msg);
+          }
+        });
+      }
+      showFormFeedback(
+          feedbackEl,
+          data.error || 'No fue posible procesar la solicitud.',
+          'error',
+      );
+      if (submitBtn) {
+        submitBtn.disabled = false;
+      }
+      return;
+    }
+
+    showFormFeedback(
+        feedbackEl,
+        data.message || 'Operación exitosa. Redirigiendo...',
+        'success',
+    );
+    window.location.href = data.redirect || 'index.html';
+  } catch (error) {
+    showFormFeedback(
+        feedbackEl,
+        'No se pudo conectar con el servidor. Inténtalo de nuevo.',
+        'error',
+    );
+    if (submitBtn) {
+      submitBtn.disabled = false;
+    }
+  }
+}
+
+/**
  * Initializes validation and submission handling for the login form.
  */
 function initLoginForm() {
@@ -219,20 +270,19 @@ function initLoginForm() {
     return;
   }
 
-  bindClearOnInput(
-      [
-        {input: emailInput, errorId: 'login-email-error'},
-        {input: passwordInput, errorId: 'login-password-error'},
-      ],
-      feedbackEl,
-  );
+  const fieldMap = {
+    email: {input: emailInput, errorId: 'login-email-error'},
+    password: {input: passwordInput, errorId: 'login-password-error'},
+  };
+
+  bindClearOnInput(Object.values(fieldMap), feedbackEl);
 
   form.addEventListener('submit', (event) => {
     event.preventDefault();
     clearFormFeedback(feedbackEl);
 
     const emailError = validateEmail(emailInput.value);
-    const passwordError = validatePassword(passwordInput.value);
+    const passwordError = validatePassword(passwordInput.value, false);
 
     setFieldError(emailInput, 'login-email-error', emailError);
     setFieldError(passwordInput, 'login-password-error', passwordError);
@@ -246,50 +296,8 @@ function initLoginForm() {
       return;
     }
 
-    const normalizedEmail = emailInput.value.trim().toLowerCase();
-    const users = getRegisteredUsers();
-    const matchedUser = users.find(
-        (user) => user.email.toLowerCase() === normalizedEmail
-          && user.password === passwordInput.value,
-    );
-
-    if (!matchedUser) {
-      showFormFeedback(
-          feedbackEl,
-          'Correo o contraseña incorrectos. Si aún no tienes cuenta, regístrate.',
-          'error',
-      );
-      return;
-    }
-
-    window.JetlagAuth.saveSession({
-      name: matchedUser.name,
-      email: matchedUser.email,
-    });
-    window.JetlagAuth.updateNavbarAuthState();
-    showFormFeedback(
-        feedbackEl,
-        `¡Bienvenido de nuevo, ${matchedUser.name}! Redirigiendo...`,
-        'success',
-    );
-    window.setTimeout(() => {
-      window.location.href = getPostLoginRedirectUrl();
-    }, 600);
+    submitAuthForm(form, feedbackEl, fieldMap);
   });
-}
-
-/**
- * Returns a safe post-login redirect URL from the query string, or index.html.
- *
- * @return {string} Relative target URL after authentication.
- */
-function getPostLoginRedirectUrl() {
-  const params = new URLSearchParams(window.location.search);
-  const redirect = (params.get('redirect') || '').trim();
-  if (/^(reservations|account)\.html([?#][^\r\n]*)?$/.test(redirect)) {
-    return redirect;
-  }
-  return 'index.html';
 }
 
 /**
@@ -307,15 +315,17 @@ function initRegisterForm() {
     return;
   }
 
-  bindClearOnInput(
-      [
-        {input: nameInput, errorId: 'register-name-error'},
-        {input: emailInput, errorId: 'register-email-error'},
-        {input: passwordInput, errorId: 'register-password-error'},
-        {input: confirmInput, errorId: 'register-confirm-password-error'},
-      ],
-      feedbackEl,
-  );
+  const fieldMap = {
+    name: {input: nameInput, errorId: 'register-name-error'},
+    email: {input: emailInput, errorId: 'register-email-error'},
+    password: {input: passwordInput, errorId: 'register-password-error'},
+    confirm_password: {
+      input: confirmInput,
+      errorId: 'register-confirm-password-error',
+    },
+  };
+
+  bindClearOnInput(Object.values(fieldMap), feedbackEl);
 
   form.addEventListener('submit', (event) => {
     event.preventDefault();
@@ -323,7 +333,7 @@ function initRegisterForm() {
 
     const nameError = validateName(nameInput.value);
     const emailError = validateEmail(emailInput.value);
-    const passwordError = validatePassword(passwordInput.value);
+    const passwordError = validatePassword(passwordInput.value, true);
     const confirmError = validateConfirmPassword(
         passwordInput.value,
         confirmInput.value,
@@ -332,7 +342,11 @@ function initRegisterForm() {
     setFieldError(nameInput, 'register-name-error', nameError);
     setFieldError(emailInput, 'register-email-error', emailError);
     setFieldError(passwordInput, 'register-password-error', passwordError);
-    setFieldError(confirmInput, 'register-confirm-password-error', confirmError);
+    setFieldError(
+        confirmInput,
+        'register-confirm-password-error',
+        confirmError,
+    );
 
     if (nameError || emailError || passwordError || confirmError) {
       showFormFeedback(
@@ -343,56 +357,11 @@ function initRegisterForm() {
       return;
     }
 
-    const normalizedEmail = emailInput.value.trim().toLowerCase();
-    const users = getRegisteredUsers();
-    const emailExists = users.some(
-        (user) => user.email.toLowerCase() === normalizedEmail,
-    );
-
-    if (emailExists) {
-      setFieldError(
-          emailInput,
-          'register-email-error',
-          'Este correo electrónico ya está registrado.',
-      );
-      showFormFeedback(
-          feedbackEl,
-          'Ya existe una cuenta con ese correo. Intenta iniciar sesión.',
-          'error',
-      );
-      return;
-    }
-
-    const newUser = {
-      name: nameInput.value.trim(),
-      email: normalizedEmail,
-      password: passwordInput.value,
-    };
-
-    users.push(newUser);
-    saveRegisteredUsers(users);
-    window.JetlagAuth.saveSession({
-      name: newUser.name,
-      email: newUser.email,
-    });
-    window.JetlagAuth.updateNavbarAuthState();
-
-    showFormFeedback(
-        feedbackEl,
-        '¡Cuenta creada con éxito! Redirigiendo...',
-        'success',
-    );
-    window.setTimeout(() => {
-      window.location.href = getPostLoginRedirectUrl();
-    }, 600);
+    submitAuthForm(form, feedbackEl, fieldMap);
   });
 }
 
 document.addEventListener('DOMContentLoaded', () => {
-  if (window.JetlagAuth && window.JetlagAuth.getActiveSession()) {
-    window.location.href = getPostLoginRedirectUrl();
-    return;
-  }
   initAuthTabs();
   initLoginForm();
   initRegisterForm();

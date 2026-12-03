@@ -1,6 +1,6 @@
 'use strict';
 
-const AVAILABILITY_LOGIN_URL = 'login.html';
+const AVAILABILITY_LOGIN_URL = 'login.php';
 
 /**
  * Resolves the navigation target when selecting an available room, routing

@@ -4,8 +4,8 @@
 
 **Jetlag Express Inn** es una aplicación web para la gestión de reservas hoteleras cerca del aeropuerto (sin pagos en línea). Actualmente se encuentra en **Etapa 2 (en desarrollo)**:
 
-- **Backend implementado (Fase 0 + Panel Admin):** PHP 8.x nativo (PSR-12) + MySQL/MariaDB mediante PDO, seguridad centralizada, carga de imágenes, exportación CSV y gestión de catálogo/reservas en `/admin/`.
-- **Frontend público (Etapa 1):** Las vistas `index.html`, `availability.html`, `login.html`, `reservations.html` y `account.html` conservan el prototipo estático con JS Vanilla mientras se migran gradualmente a PHP en las siguientes fases.
+- **Backend implementado (Fase 0 + Panel Admin + Autenticación de Huéspedes):** PHP 8.x nativo (PSR-12) + MySQL/MariaDB mediante PDO, seguridad centralizada, guardia de rutas (`includes/auth_guard.php`), autenticación de huéspedes (`login.php`, `actions/auth-*`), carga de imágenes, exportación CSV y gestión de catálogo/reservas en `/admin/`.
+- **Frontend público (Etapa 1 en migración):** `login.php` ya opera con PHP y MySQL; las vistas `index.html`, `availability.html`, `reservations.html` y `account.html` conservan el prototipo estático mientras se migran gradualmente a PHP en las siguientes fases.
 
 ---
 
@@ -14,7 +14,7 @@
 ```text
 jetlag-express-inn/
 ├── .htaccess                # -Indexes y bloqueo de .sql, .md, .log, .ini, .bak, .example.php
-├── actions/                 # Endpoints POST/GET de procesamiento (admin-*)
+├── actions/                 # Endpoints POST/GET de procesamiento (admin-*, auth-*)
 ├── admin/                   # Vistas protegidas del panel administrativo
 ├── assets/                  # CSS, JS Vanilla, imágenes y .htaccess en rooms/
 ├── config/
@@ -33,21 +33,25 @@ jetlag-express-inn/
 ├── includes/
 │   ├── .htaccess            # Require all denied
 │   ├── bootstrap.php        # Autoloader, manejo de errores, sesión y headers
+│   ├── auth_guard.php       # Guardia centralizada de sesión, estado activo y rol
+│   ├── public-header.php    # Encabezado público con navegación y estado de sesión PHP
+│   ├── public-footer.php    # Pie de página público compartido
 │   ├── admin-header.php
 │   └── admin-footer.php
 ├── src/
 │   ├── .htaccess            # Require all denied
 │   ├── App.php              # Resolución portable de BASE_URL y construcción de URLs
 │   ├── Database.php         # Validación de config, conexión PDO y traducción de errores
-│   ├── Security.php         # Sesión, CSRF, headers, autenticación y flash/form state
+│   ├── Security.php         # Sesión, CSRF, headers, redirecciones seguras y flash/form state
 │   ├── TooManyAttemptsException.php
-│   ├── User.php             # Autenticación, hash de contraseñas y bloqueo por intentos
+│   ├── User.php             # Validación, creación, unicidad, autenticación y bloqueo por intentos
 │   ├── RoomType.php         # CRUD y validación de tipos de habitación
 │   ├── Room.php             # CRUD, slugs únicos y búsqueda de habitaciones
 │   ├── Reservation.php      # Consulta, cambio de estado, cancelación y reportes
 │   ├── ImageUploader.php    # Carga segura (MIME/tamaño/dimensiones) y limpieza
 │   └── Mailer.php           # Envío de correos de confirmación/cancelación
-└── *.html                   # Vistas públicas de Etapa 1
+├── login.php                # Acceso y registro de huéspedes (migrado a PHP)
+└── *.html                   # Vistas públicas restantes de Etapa 1
 ```
 
 ---
@@ -82,5 +86,12 @@ flowchart TD
 - **Habitaciones e Imágenes:** `admin/room-form.php` → `actions/admin-room-save.php` valida tipo activo y sube imagen temporalmente con `ImageUploader::store()`; si `Room::create/update` falla en MySQL, elimina la nueva imagen; si `Room::update` tiene éxito tras `COMMIT`, elimina la imagen anterior.
 - **Reservas y Correo:** `admin/reservations.php` / `reservation-detail.php` permiten filtrar, exportar CSV (protegido contra inyección de fórmulas), cambiar estado (`sp_set_reservation_status`), cancelar y reenviar confirmación por `Mailer`.
 
-### 4.2 Sitio Público (Etapa 1, pendiente de migración)
-- `index.html` → `availability.html` → `login.html` / `reservations.html` / `account.html` siguen operando con `localStorage` y `cookies` en `assets/js/` hasta las siguientes fases de Etapa 2.
+### 4.2 Autenticación de Huéspedes (Implementado)
+- **Vista y parciales:** `login.php` (con `includes/public-header.php` y `includes/public-footer.php`) renderiza el estado real de la sesión desde PHP (`AuthGuard::currentActiveUser()`), protege los formularios con `Security::csrfField()` y admite tanto envío asíncrono (`assets/js/auth.js` vía `fetch()` + JSON) como envío HTML convencional.
+- **Registro (`actions/auth-register.php`):** Valida CSRF, nombre (2–100 caracteres sin control chars), correo único (`User::emailExists()` + `uq_users_email`), contraseña (8–72 bytes con letra y número) y confirmación vía `User::validate()`; crea el huésped con `User::create(..., 'guest')` (`password_hash(..., PASSWORD_DEFAULT)`) e inicia sesión segura con `Security::login()`.
+- **Inicio de sesión (`actions/auth-login.php`):** Valida CSRF, autentica mediante `User::authenticate()` (comparación en tiempo constante, `password_verify()`, verificación de `is_active = 1` y bloqueo por fuerza bruta en `login_attempts`), exige `role === 'guest'` y regenera el ID de sesión (`Security::login()`).
+- **Cierre de sesión (`actions/auth-logout.php`):** Exige método `POST` y token CSRF válido (`Security::requirePost()`), destruye sesión y cookie (`Security::logout()`) y redirige a `login.php`.
+- **Guardia de rutas y redirecciones (`includes/auth_guard.php`, `Security::safeGuestRedirect()`):** `AuthGuard` centraliza `requireGuest()`, `requireAdmin()`, `requireRole()` y `currentActiveUser()` revalidando en MySQL que el usuario siga activo y tenga el rol correcto. Las redirecciones posteriores al acceso solo aceptan rutas internas de una lista blanca explícita, bloqueando *open redirects*.
+
+### 4.3 Sitio Público Restante (Etapa 1, pendiente de migración)
+- `index.html`, `availability.html`, `reservations.html` y `account.html` conservan el prototipo con JS Vanilla hasta las siguientes fases de Etapa 2.
