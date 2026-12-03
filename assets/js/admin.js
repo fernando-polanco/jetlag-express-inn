@@ -53,32 +53,68 @@ function initRoomSearch() {
 
   let timer = null;
   let requestId = 0;
+  let activeController = null;
 
   const search = async () => {
     requestId += 1;
     const currentRequest = requestId;
+    if (activeController) {
+      activeController.abort();
+    }
+    activeController = new AbortController();
+
     const params = new URLSearchParams(new FormData(form));
+    table.setAttribute('aria-busy', 'true');
+    counter.textContent = 'Buscando habitaciones...';
+
     try {
       const response = await fetch(
           `${table.dataset.endpoint}?${params.toString()}`,
-          {headers: {Accept: 'application/json'}, credentials: 'same-origin'});
+          {
+            headers: {Accept: 'application/json'},
+            credentials: 'same-origin',
+            signal: activeController.signal,
+          });
       if (response.status === 401) {
         window.location.href = 'login.php';
         return;
       }
-      if (!response.ok) {
-        throw new Error('Respuesta no válida');
+
+      let data = null;
+      try {
+        data = await response.json();
+      } catch (parseError) {
+        data = null;
       }
-      const data = await response.json();
+
       if (currentRequest !== requestId) {
         return;
       }
+
+      if (!response.ok || !data || data.ok !== true || !Array.isArray(data.rooms)) {
+        const message = data && typeof data.error === 'string'
+          ? data.error
+          : 'No se pudo actualizar la búsqueda.';
+        counter.textContent = message;
+        return;
+      }
+
       body.replaceChildren(...data.rooms.map(
           (room) => buildRoomRow(template, room, table.dataset.imageBase)));
       counter.textContent = `${data.count} habitación(es) encontrada(s).`;
       empty.hidden = data.count > 0;
     } catch (error) {
+      if (error && error.name === 'AbortError') {
+        return;
+      }
+      if (currentRequest !== requestId) {
+        return;
+      }
       counter.textContent = 'No se pudo actualizar la búsqueda.';
+    } finally {
+      if (currentRequest === requestId) {
+        table.removeAttribute('aria-busy');
+      }
     }
   };
 

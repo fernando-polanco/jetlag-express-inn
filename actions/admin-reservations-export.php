@@ -8,6 +8,7 @@ Security::requireAdmin();
 
 if (($_SERVER['REQUEST_METHOD'] ?? '') !== 'GET') {
     http_response_code(405);
+    header('Allow: GET');
     exit('Método no permitido.');
 }
 
@@ -20,12 +21,24 @@ $reservations = Reservation::search(
 
 $safe = static function (mixed $value): string {
     $text = (string) $value;
-    return $text !== '' && strpbrk($text[0], "=+-@\t\r") !== false ? "'" . $text : $text;
+    if ($text === '') {
+        return '';
+    }
+    $trimmed = ltrim($text, " \t\r\n\0\x0B");
+    if (
+        strpbrk($text[0], "=+-@\t\r\n") !== false
+        || ($trimmed !== '' && strpbrk($trimmed[0], "=+-@") !== false)
+    ) {
+        return "'" . $text;
+    }
+
+    return $text;
 };
 
 header('Content-Type: text/csv; charset=utf-8');
 header('Content-Disposition: attachment; filename="reservas-' . date('Ymd-His') . '.csv"');
-header('Cache-Control: no-store');
+header('Cache-Control: no-store, no-cache, must-revalidate, max-age=0');
+header('Pragma: no-cache');
 
 $output = fopen('php://output', 'w');
 fwrite($output, "\xEF\xBB\xBF");

@@ -8,6 +8,10 @@ Security::requireAdmin();
 
 $editId = (int) filter_var($_GET['edit'] ?? 0, FILTER_VALIDATE_INT, ['options' => ['default' => 0]]);
 $editing = $editId > 0 ? RoomType::find($editId) : null;
+if ($editId > 0 && $editing === null) {
+    Security::flash('error', 'El tipo de habitación indicado no existe.');
+    Security::redirect('/admin/room-types.php');
+}
 $form = Security::pullForm();
 $errors = $form['errors'];
 $values = $form['old'] + [

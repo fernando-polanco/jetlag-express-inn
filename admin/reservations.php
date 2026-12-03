@@ -56,8 +56,17 @@ require __DIR__ . '/../includes/admin-header.php';
           </div>
           <div class="form-group">
             <button type="submit" class="admin-btn admin-btn--ghost">Filtrar</button>
+            <?php if ($term !== '' || $status !== '' || $from !== null || $to !== null) : ?>
+              <a href="reservations.php" class="admin-btn admin-btn--ghost">Limpiar</a>
+            <?php endif; ?>
           </div>
         </form>
+
+        <?php if ($from !== null && $to !== null && $from > $to) : ?>
+          <div class="form-feedback is-error" role="alert">
+            La fecha "Llegada desde" no puede ser posterior a "Llegada hasta".
+          </div>
+        <?php endif; ?>
 
         <p class="form-hint" role="status"><?= e((string) count($reservations)) ?> reserva(s) encontrada(s).</p>
 
