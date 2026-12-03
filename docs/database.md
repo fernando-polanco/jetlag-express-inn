@@ -92,6 +92,7 @@ erDiagram
 | `reservations` | `PK(id)`, `UQ(code)`, `IDX(room_id, check_in, check_out)`, `IDX(user_id)`, `IDX(status)` | `chk_reservations_dates (check_out > check_in)`, `chk_reservations_adults (>= 1)`, `FK -> users(id)`, `FK -> rooms(id)` (`RESTRICT`) | Solicitudes de reserva (sin pagos). |
 | `reservation_audit_log` | `PK(id)`, `IDX(reservation_id, changed_at)` | `FK -> reservations(id)` (`ON DELETE CASCADE`) | Bitácora automática de creación, cambios de estado y ediciones. |
 | `login_attempts` | `PK(id)`, `IDX(email, attempted_at)`, `IDX(ip_address, attempted_at)` | — | Control de intentos fallidos de inicio de sesión. |
+| `user_remember_tokens` | `PK(id)`, `UQ(selector)`, `IDX(user_id)`, `IDX(expires_at)` | `FK -> users(id)` (`ON UPDATE CASCADE ON DELETE CASCADE`) | Tokens persistentes rotativos (`selector` + `token_hash`) para mantener la sesión de huéspedes al cerrar el navegador. |
 
 ## 3. Vistas (`VIEW`)
 
