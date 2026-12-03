@@ -7,3 +7,6 @@ AGENTS.md
 # Secretos (Etapa 2)
 config/database.php
 .env
+
+# Imágenes cargadas desde el panel de administración
+assets/images/rooms/room-????????????????.*
