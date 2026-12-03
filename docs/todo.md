@@ -2,7 +2,7 @@
 
 Este documento da seguimiento al cumplimiento de los requisitos técnicos del proyecto, clasificando cada uno como **Implementado**, **Parcial** o **Pendiente**, junto con los componentes reales que lo respaldan.
 
-> **Estado actual:** **Etapa 2 en desarrollo** (línea base XAMPP/BD, panel de administración y vistas públicas migradas a PHP; pendiente revisión final de Fase 6).
+> **Estado actual:** **Etapa 2 en desarrollo** (panel administrativo, autenticación, disponibilidad, reservas, cuenta/archivos y endurecimiento AJAX/CSV completados; pendiente cierre integral en Fase 7).
 
 ## Requisitos del Proyecto
 
@@ -14,9 +14,8 @@ Este documento da seguimiento al cumplimiento de los requisitos técnicos del pr
   - **Implementado (Backend):** Sentencias preparadas PDO (`src/Database.php`), `password_hash()` / `password_verify()` y bloqueo de fuerza bruta (`src/User.php`, `login_attempts`), escape HTML (`Security::escape()` / `e()`), tokens CSRF (`Security::csrfToken()`, `Security::requirePost()`), encabezados HTTP (`CSP`, `X-Frame-Options`, `X-Content-Type-Options`, `Referrer-Policy`, `Permissions-Policy`, `COOP`), prevención de *open redirect* (`Security::redirect()`, `Security::safeGuestRedirect()`), guardia de roles (`includes/auth_guard.php`), protección de directorios internos y de carga (`.htaccess` en `assets/images/rooms/` y `assets/uploads/avatars/`) y neutralización de fórmulas CSV (`actions/admin-reservations-export.php`).
   - **Implementado (Frontend):** Validación y consumo con CSRF/JSON en `assets/js/auth.js`, `assets/js/booking.js`, `assets/js/account.js` y validación/escape en `availability.js`.
 
-- [ ] **Administrar un catálogo de una base de datos (incluir búsqueda), con un campo vinculado a otro catálogo de la misma base de datos** — *Parcial*
-  - **Implementado:** Catálogo `rooms` vinculado a `room_types` en `database/schema.sql`, lógica en `src/Room.php` (`publicCatalog`, `availableRooms`, `search`) y `src/RoomType.php`, CRUD administrativo completo en `admin/`, catálogo público en `index.php` y consulta de disponibilidad en `availability.php` (`actions/availability-search.php`).
-  - **Pendiente:** Creación y gestión de reservas desde `reservations.php` en Fase 3.
+- [x] **Administrar un catálogo de una base de datos (incluir búsqueda), con un campo vinculado a otro catálogo de la misma base de datos** — *Implementado*
+  - **Implementado:** Catálogo `rooms` vinculado a `room_types` en `database/schema.sql`, lógica en `src/Room.php` (`publicCatalog`, `availableRooms`, `search`) y `src/RoomType.php`, CRUD administrativo completo en `admin/` con búsqueda asíncrona (`actions/admin-room-search.php`, `assets/js/admin.js`), catálogo público en `index.php`, disponibilidad en `availability.php` (`actions/availability-search.php`) y reservas en `reservations.php`.
 
 - [x] **Uso de vistas (snapshot), procedimientos almacenados (stored procedure) y disparadores (trigger)** — *Implementado*
   - **Componente:** `database/schema.sql` — 4 vistas (`v_rooms_catalog`, `v_reservations_detail`, `v_dashboard_summary`, `v_room_occupancy_today`), 1 función (`fn_room_is_available`), 7 procedimientos (`sp_search_rooms`, `sp_available_rooms`, `sp_create_reservation`, `sp_cancel_reservation`, `sp_set_reservation_status`, `sp_search_reservations`, `sp_occupancy_report`) y 9 triggers (`trg_*`).

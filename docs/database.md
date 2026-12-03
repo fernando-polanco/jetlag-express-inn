@@ -108,7 +108,7 @@ erDiagram
 | `sp_search_rooms(term, type_id, status)` | `PROCEDURE` | Búsqueda filtrada sobre `v_rooms_catalog` para el panel administrativo. |
 | `sp_available_rooms(check_in, check_out, guests)` | `PROCEDURE` | Valida llegada ≥ hoy, salida > llegada, ≤ 30 noches y huéspedes `1..10`; devuelve habitaciones activas de tipos activos disponibles. |
 | `sp_create_reservation(...)` | `PROCEDURE` | Valida fechas, huéspedes y correo; inicia transacción, bloquea la fila de `rooms` con `FOR UPDATE` para evitar reservas concurrentes sobre la misma habitación, verifica disponibilidad y genera el código `JEX-XXXXXX`. |
-| `sp_set_reservation_status(code, status)` | `PROCEDURE` | Transacción con `FOR UPDATE`; permite transiciones únicamente desde `confirmed` hacia `completed` o `cancelled` (rechaza estados repetidos). |
+| `sp_set_reservation_status(code, status)` | `PROCEDURE` | Transacción con `FOR UPDATE`; permite transiciones únicamente desde `confirmed` hacia `completed` o `cancelled` (rechaza estados repetidos). `Reservation::setStatus()` valida adicionalmente en PHP que `check_in <= hoy` antes de permitir `completed`. |
 | `sp_cancel_reservation(code, user_id)` | `PROCEDURE` | Transacción con `FOR UPDATE`; rechaza reservas ya canceladas o finalizadas; si `user_id` no es nulo (huésped), exige `check_in > CURDATE()`. |
 | `sp_search_reservations(term, status, from, to)` | `PROCEDURE` | Consulta filtrada sobre `v_reservations_detail` para administración y exportación CSV. |
 | `sp_occupancy_report(from, to)` | `PROCEDURE` | Totales de reservas no canceladas, noches y huéspedes agrupados por tipo de habitación. |
