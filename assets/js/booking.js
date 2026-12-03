@@ -1,182 +1,40 @@
-'use strict';
+(() => {
+  'use strict';
 
-const RESERVATIONS_STORAGE_KEY = 'jetlag_reservations';
-const MS_PER_DAY = 86400000;
-const MAX_NIGHTS = 30;
 const RESERVATION_CODE_PREFIX = 'JEX';
 const RESERVATION_CODE_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 const RESERVATION_CODE_LENGTH = 6;
-const ROOM_IMAGE_PATH = 'assets/images/rooms/';
 const LOGIN_PAGE_URL = 'login.html';
 const BOOKING_EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-const ISO_DATE_PATTERN = /^(\d{4})-(\d{2})-(\d{2})$/;
 const TAB_HASHES = {form: '#nueva-reserva', history: '#mis-reservas'};
 const STATUS_LABELS = {confirmed: 'Confirmada', completed: 'Finalizada'};
-const WEEKDAYS_SHORT = ['dom', 'lun', 'mar', 'mié', 'jue', 'vie', 'sáb'];
-const MONTHS_SHORT = [
-  'ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov',
-  'dic',
-];
+const HOTEL_INFO = {
+  name: 'Jetlag Express Inn',
+  address: 'C. 15 410, Paseos de Chenkú, 97219 Mérida, Yucatán.',
+  phone: '+52 (999) 657 5243',
+  email: 'contacto@jetlagexpressinn.com',
+};
 
-
-const ROOMS = [
-  {
-    id: 'estandar',
-    name: 'Habitación Estándar',
-    image: 'room-1.png',
-    capacity: 2,
-    description: 'Cama matrimonial, escritorio funcional y aislamiento '
-        + 'acústico ideal para escalas cortas.',
-  },
-  {
-    id: 'estudio-express',
-    name: 'Estudio Express',
-    image: 'room-2.png',
-    capacity: 2,
-    description: 'Espacio compacto con cafetera, Wi-Fi de alta velocidad y '
-        + 'check-in prioritario.',
-  },
-  {
-    id: 'doble-ejecutiva',
-    name: 'Doble Ejecutiva',
-    image: 'room-3.png',
-    capacity: 4,
-    description: 'Dos camas queen, zona de trabajo ergonómica y desayuno '
-        + 'continental incluido.',
-  },
-  {
-    id: 'suite-junior',
-    name: 'Suite Junior',
-    image: 'room-4.png',
-    capacity: 3,
-    description: 'Sala de estar independiente, cama king size y ventanales '
-        + 'con cortinas blackout.',
-  },
-  {
-    id: 'deluxe-vista',
-    name: 'Deluxe con Vista',
-    image: 'room-5.png',
-    capacity: 3,
-    description: 'Vista panorámica a los jardines, minibar de cortesía y '
-        + 'amenidades premium.',
-  },
-  {
-    id: 'suite-familiar',
-    name: 'Suite Familiar',
-    image: 'room-6.png',
-    capacity: 6,
-    description: 'Amplia distribución con dos recámaras conectadas para '
-        + 'viajar cómodamente en grupo.',
-  },
-  {
-    id: 'suite-panoramica',
-    name: 'Suite Panorámica',
-    image: 'room-7.png',
-    capacity: 4,
-    description: 'Terraza privada, tina de hidromasaje y acceso directo al '
-        + 'área de spa.',
-  },
-  {
-    id: 'suite-presidencial',
-    name: 'Suite Presidencial',
-    image: 'room-8.png',
-    capacity: 4,
-    description: 'Nuestra máxima experiencia de lujo con comedor privado y '
-        + 'servicio personalizado 24/7.',
-  },
-];
-
-
-function getRoomById(roomId) {
-  return ROOMS.find((room) => room.id === roomId) || null;
-}
-
-
-function padTwoDigits(value) {
-  return String(value).padStart(2, '0');
-}
-
-
-function toIsoDate(date) {
-  return `${date.getFullYear()}-${padTwoDigits(date.getMonth() + 1)}`
-    + `-${padTwoDigits(date.getDate())}`;
-}
-
-
-function parseIsoDate(value) {
-  const match = ISO_DATE_PATTERN.exec(value || '');
-  if (!match) {
-    return null;
-  }
-  const date = new Date(Number(match[1]), Number(match[2]) - 1,
-      Number(match[3]));
-  return toIsoDate(date) === value ? date : null;
-}
-
-function getTodayIso() {
-  return toIsoDate(new Date());
-}
-
-
-function addDaysToIso(isoDate, days) {
-  const date = parseIsoDate(isoDate);
-  date.setDate(date.getDate() + days);
-  return toIsoDate(date);
-}
-
-
-function countNights(checkIn, checkOut) {
-  const start = parseIsoDate(checkIn);
-  const end = parseIsoDate(checkOut);
-  if (!start || !end) {
-    return 0;
-  }
-  return Math.round((end.getTime() - start.getTime()) / MS_PER_DAY);
-}
-
-
-function formatDisplayDate(isoDate) {
-  const date = parseIsoDate(isoDate);
-  if (!date) {
-    return '—';
-  }
-  return `${WEEKDAYS_SHORT[date.getDay()]}, ${date.getDate()} `
-    + `${MONTHS_SHORT[date.getMonth()]} ${date.getFullYear()}`;
-}
-
-
-function formatCount(count, singular, plural) {
-  return `${count} ${count === 1 ? singular : plural}`;
-}
-
-
-function formatGuests(adults, children) {
-  const adultsText = formatCount(adults, 'adulto', 'adultos');
-  if (children > 0) {
-    return `${adultsText}, ${formatCount(children, 'niño', 'niños')}`;
-  }
-  return adultsText;
-}
-
-
-function getStoredReservations() {
-  const raw = window.localStorage.getItem(RESERVATIONS_STORAGE_KEY);
-  if (!raw) {
-    return [];
-  }
-  try {
-    const parsed = JSON.parse(raw);
-    return Array.isArray(parsed) ? parsed : [];
-  } catch (error) {
-    return [];
-  }
-}
-
-
-function saveStoredReservations(reservations) {
-  window.localStorage.setItem(
-      RESERVATIONS_STORAGE_KEY, JSON.stringify(reservations));
-}
+const {
+  MAX_NIGHTS,
+  ROOM_IMAGE_PATH,
+  addDaysToIso,
+  countNights,
+  formatCount,
+  formatDisplayDate,
+  formatGuests,
+  getRoomById,
+  getStoredReservations,
+  getTodayIso,
+  isRoomAvailable,
+  parseIsoDate,
+  saveStoredReservations,
+  validateCapacity,
+  validateCheckIn,
+  validateCheckOut,
+  validateGuestCount,
+  validateRoom,
+} = window.JetlagRooms;
 
 
 function getUserReservations(ownerEmail) {
@@ -199,82 +57,315 @@ function generateReservationCode(existing) {
 }
 
 
-function isRoomAvailable(roomId, checkIn, checkOut) {
-  return !getStoredReservations().some((reservation) =>
-    reservation.roomId === roomId
-      && reservation.checkIn < checkOut
-      && checkIn < reservation.checkOut);
-}
-
-
 function getReservationStatus(reservation) {
   return reservation.checkOut < getTodayIso() ? 'completed' : 'confirmed';
 }
 
-
-function validateRoom(roomId) {
-  if (!roomId) {
-    return 'Selecciona una habitación.';
-  }
-  if (!getRoomById(roomId)) {
-    return 'La habitación seleccionada no es válida.';
-  }
-  return '';
+/**
+ * Escapes HTML special characters to prevent markup injection.
+ *
+ * @param {string|number} value Raw value to escape.
+ * @return {string} Escaped string safe for HTML interpolation.
+ */
+function escapeHtml(value) {
+  return String(value)
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#39;');
 }
 
-
-function validateCheckIn(checkIn) {
-  if (!checkIn) {
-    return 'Selecciona la fecha de llegada.';
-  }
-  if (!parseIsoDate(checkIn)) {
-    return 'La fecha de llegada no es válida.';
-  }
-  if (checkIn < getTodayIso()) {
-    return 'La fecha de llegada no puede ser anterior a hoy.';
-  }
-  return '';
-}
-
-function validateCheckOut(checkIn, checkOut) {
-  if (!checkOut) {
-    return 'Selecciona la fecha de salida.';
-  }
-  if (!parseIsoDate(checkOut)) {
-    return 'La fecha de salida no es válida.';
-  }
-  if (!parseIsoDate(checkIn)) {
+/**
+ * Formats an ISO timestamp into a readable Spanish date and time string.
+ *
+ * @param {string} isoDateTime ISO 8601 timestamp string.
+ * @return {string} Formatted timestamp or empty string if unavailable.
+ */
+function formatCreatedAt(isoDateTime) {
+  if (!isoDateTime || typeof isoDateTime !== 'string') {
     return '';
   }
-  if (checkOut <= checkIn) {
-    return 'La salida debe ser posterior a la llegada.';
+  const date = new Date(isoDateTime);
+  if (Number.isNaN(date.getTime())) {
+    return '';
   }
-  if (countNights(checkIn, checkOut) > MAX_NIGHTS) {
-    return `La estancia máxima es de ${MAX_NIGHTS} noches.`;
-  }
-  return '';
+  return new Intl.DateTimeFormat('es-MX', {
+    dateStyle: 'medium',
+    timeStyle: 'short',
+  }).format(date);
 }
 
-
-function validateGuestCount(value, min, emptyMessage, invalidMessage) {
-  if (value.trim() === '') {
-    return min > 0 ? emptyMessage : '';
+/**
+ * Finds a stored reservation by code only if it belongs to the active user.
+ *
+ * @param {string} code Unique reservation code.
+ * @param {string} ownerEmail Authenticated user's email address.
+ * @return {Object|null} Matching reservation record or null if not owned.
+ */
+function findOwnedReservationByCode(code, ownerEmail) {
+  if (!code || !ownerEmail) {
+    return null;
   }
-  const parsed = Number(value);
-  if (!Number.isInteger(parsed) || parsed < min) {
-    return invalidMessage;
-  }
-  return '';
+  return getUserReservations(ownerEmail).find(
+      (reservation) => reservation.code === code) || null;
 }
 
+/**
+ * Builds a standalone, print-ready HTML5 voucher for a reservation.
+ *
+ * @param {Object} reservation Stored reservation record.
+ * @return {string} Complete HTML5 document string.
+ */
+function buildVoucherHtml(reservation) {
+  const status = getReservationStatus(reservation);
+  const statusLabel = STATUS_LABELS[status] || 'Confirmada';
+  const room = getRoomById(reservation.roomId);
+  const roomName = reservation.roomName || (room ? room.name : '');
+  const createdAtText = formatCreatedAt(reservation.createdAt);
+  const createdRow = createdAtText
+    ? `<div class="row"><dt>Fecha de registro</dt>`
+      + `<dd>${escapeHtml(createdAtText)}</dd></div>`
+    : '';
 
-function validateCapacity(roomId, adults, children) {
-  const room = getRoomById(roomId);
-  if (room && adults + children > room.capacity) {
-    return `La ${room.name} admite máximo `
-      + `${formatCount(room.capacity, 'huésped', 'huéspedes')}.`;
+  return `<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Comprobante ${escapeHtml(reservation.code)} | `
+    + `${escapeHtml(HOTEL_INFO.name)}</title>
+  <style>
+    @page {
+      margin: 1.5cm;
+      size: auto;
+    }
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+    body {
+      background: #f7f8fa;
+      color: #282834;
+      font-family: 'Segoe UI', Arial, sans-serif;
+      line-height: 1.5;
+      padding: 24px 16px;
+    }
+    .voucher {
+      background: #fff;
+      border: 1px solid #d9dce1;
+      border-top: 6px solid #7fc142;
+      border-radius: 8px;
+      margin: 0 auto;
+      max-width: 720px;
+      padding: 32px;
+    }
+    .voucher-header {
+      border-bottom: 1px solid #d9dce1;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 16px;
+      justify-content: space-between;
+      margin-bottom: 24px;
+      padding-bottom: 18px;
+    }
+    .hotel-name {
+      color: #282834;
+      font-size: 24px;
+      font-weight: 700;
+    }
+    .hotel-meta {
+      color: #5a5d66;
+      font-size: 13px;
+      margin-top: 4px;
+    }
+    .voucher-badge-wrap {
+      text-align: right;
+    }
+    .voucher-title {
+      color: #5a5d66;
+      font-size: 12px;
+      font-weight: 600;
+      letter-spacing: 0.6px;
+      text-transform: uppercase;
+    }
+    .voucher-code {
+      color: #282834;
+      font-size: 20px;
+      font-weight: 700;
+      margin: 2px 0 6px;
+    }
+    .status-pill {
+      border: 1px solid #2e7d32;
+      border-radius: 999px;
+      color: #2e7d32;
+      display: inline-block;
+      font-size: 12px;
+      font-weight: 600;
+      padding: 2px 10px;
+      text-transform: uppercase;
+    }
+    .section-title {
+      color: #282834;
+      font-size: 15px;
+      font-weight: 600;
+      margin: 20px 0 10px;
+    }
+    .details {
+      border: 1px solid #d9dce1;
+      border-radius: 6px;
+      padding: 4px 16px;
+    }
+    .row {
+      border-bottom: 1px solid #d9dce1;
+      display: flex;
+      gap: 16px;
+      justify-content: space-between;
+      padding: 10px 0;
+    }
+    .row:last-child {
+      border-bottom: none;
+    }
+    .row dt {
+      color: #5a5d66;
+      font-size: 13px;
+    }
+    .row dd {
+      color: #282834;
+      font-size: 14px;
+      font-weight: 600;
+      text-align: right;
+    }
+    .voucher-footer {
+      border-top: 1px solid #d9dce1;
+      color: #5a5d66;
+      font-size: 12px;
+      margin-top: 24px;
+      padding-top: 14px;
+      text-align: center;
+    }
+    .print-hint {
+      color: #5a5d66;
+      font-size: 12px;
+      margin-top: 12px;
+      text-align: center;
+    }
+    @media print {
+      body {
+        background: #fff;
+        color: #000;
+        padding: 0;
+      }
+      .voucher {
+        border: 1px solid #d9dce1;
+        border-radius: 0;
+        max-width: 100%;
+        padding: 20px;
+      }
+      .print-hint {
+        display: none;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main class="voucher">
+    <header class="voucher-header">
+      <div>
+        <h1 class="hotel-name">${escapeHtml(HOTEL_INFO.name)}</h1>
+        <p class="hotel-meta">${escapeHtml(HOTEL_INFO.address)}</p>
+        <p class="hotel-meta">Tel: ${escapeHtml(HOTEL_INFO.phone)} | `
+          + `${escapeHtml(HOTEL_INFO.email)}</p>
+      </div>
+      <div class="voucher-badge-wrap">
+        <p class="voucher-title">Comprobante de reservación</p>
+        <p class="voucher-code">${escapeHtml(reservation.code)}</p>
+        <span class="status-pill">${escapeHtml(statusLabel)}</span>
+      </div>
+    </header>
+
+    <h2 class="section-title">Datos del huésped y estancia</h2>
+    <dl class="details">
+      <div class="row">
+        <dt>Huésped</dt>
+        <dd>${escapeHtml(reservation.guestName || 'Huésped')}</dd>
+      </div>
+      <div class="row">
+        <dt>Correo de contacto</dt>
+        <dd>${escapeHtml(reservation.contactEmail)}</dd>
+      </div>
+      <div class="row">
+        <dt>Habitación</dt>
+        <dd>${escapeHtml(roomName)}</dd>
+      </div>
+      <div class="row">
+        <dt>Fecha de llegada</dt>
+        <dd>${escapeHtml(formatDisplayDate(reservation.checkIn))}</dd>
+      </div>
+      <div class="row">
+        <dt>Fecha de salida</dt>
+        <dd>${escapeHtml(formatDisplayDate(reservation.checkOut))}</dd>
+      </div>
+      <div class="row">
+        <dt>Noches</dt>
+        <dd>${escapeHtml(formatCount(reservation.nights, 'noche', 'noches'))}</dd>
+      </div>
+      <div class="row">
+        <dt>Adultos</dt>
+        <dd>${escapeHtml(formatCount(reservation.adults, 'adulto', 'adultos'))}</dd>
+      </div>
+      <div class="row">
+        <dt>Niños</dt>
+        <dd>${escapeHtml(formatCount(reservation.children, 'niño', 'niños'))}</dd>
+      </div>
+      ${createdRow}
+    </dl>
+
+    <footer class="voucher-footer">
+      <p>Presenta este comprobante al llegar a recepción. `
+        + `Este documento es informativo y no constituye un comprobante fiscal `
+        + `ni de pago.</p>
+    </footer>
+  </main>
+  <p class="print-hint">Puedes imprimir o guardar este comprobante como PDF `
+    + `desde tu navegador (Ctrl+P / Cmd+P).</p>
+</body>
+</html>`;
+}
+
+/**
+ * Generates and downloads a standalone HTML voucher for an owned reservation.
+ *
+ * @param {string} code Unique reservation code.
+ * @param {{email: string}} session Active user session.
+ */
+function downloadReservationVoucher(code, session) {
+  const reservation = findOwnedReservationByCode(code, session.email);
+  if (!reservation) {
+    return;
   }
-  return '';
+
+  const html = buildVoucherHtml(reservation);
+  const safeCode = String(reservation.code).replace(/[^A-Za-z0-9_-]/g, '');
+  const fileName = `comprobante-${safeCode || 'reserva'}.html`;
+  const blob = new Blob([html], {type: 'text/html;charset=utf-8'});
+  const objectUrl = URL.createObjectURL(blob);
+  const link = document.createElement('a');
+
+  link.href = objectUrl;
+  link.download = fileName;
+  link.hidden = true;
+  document.body.appendChild(link);
+
+  try {
+    link.click();
+  } finally {
+    document.body.removeChild(link);
+    window.setTimeout(() => {
+      URL.revokeObjectURL(objectUrl);
+    }, 1000);
+  }
 }
 
 
@@ -488,6 +579,11 @@ function initReservationForm(session) {
     emailInput.value = session.email;
     updateDateLimits();
     updateSummary();
+    const downloadBtn = document.getElementById(
+        'download-confirmation-voucher-btn');
+    if (downloadBtn) {
+      downloadBtn.dataset.reservationCode = '';
+    }
     confirmationEl.hidden = true;
     form.hidden = false;
   }
@@ -505,18 +601,20 @@ function initReservationForm(session) {
     const checkOut = params.get('checkout') || '';
     if (parseIsoDate(checkIn) && checkIn >= today) {
       checkInInput.value = checkIn;
-      if (parseIsoDate(checkOut) && checkOut > checkIn) {
+      if (parseIsoDate(checkOut) && checkOut > checkIn
+          && countNights(checkIn, checkOut) <= MAX_NIGHTS) {
         checkOutInput.value = checkOut;
       }
     }
 
     const adults = params.get('adults');
-    if (adults && Number.isInteger(Number(adults)) && Number(adults) >= 1) {
+    if (adults !== null && adults.trim() !== ''
+        && Number.isInteger(Number(adults)) && Number(adults) >= 1) {
       adultsInput.value = String(Number(adults));
     }
     const children = params.get('children');
-    if (children && Number.isInteger(Number(children))
-        && Number(children) >= 0) {
+    if (children !== null && children.trim() !== ''
+        && Number.isInteger(Number(children)) && Number(children) >= 0) {
       childrenInput.value = String(Number(children));
     }
   }
@@ -542,6 +640,12 @@ function initReservationForm(session) {
         + ` está confirmada del ${checkInText} al ${checkOutText}`
         + ` (${formatCount(reservation.nights, 'noche', 'noches')}).`
         + ' ¡Te esperamos!');
+
+    const downloadBtn = document.getElementById(
+        'download-confirmation-voucher-btn');
+    if (downloadBtn) {
+      downloadBtn.dataset.reservationCode = reservation.code;
+    }
 
     form.hidden = true;
     confirmationEl.hidden = false;
@@ -693,6 +797,15 @@ function buildReservationCard(template, reservation) {
   badge.textContent = STATUS_LABELS[status];
   badge.classList.add(`is-${status}`);
 
+  const downloadBtn = fragment.querySelector(
+      '[data-action="download-voucher"]');
+  if (downloadBtn) {
+    downloadBtn.dataset.reservationCode = reservation.code;
+    downloadBtn.setAttribute(
+        'aria-label',
+        `Descargar comprobante de la reserva ${reservation.code}`);
+  }
+
   fragment.querySelector('.reservation-card')
       .classList.toggle('is-past', status === 'completed');
   return fragment;
@@ -733,11 +846,46 @@ function renderReservations(session) {
       + `registrada${reservations.length === 1 ? '' : 's'}.`;
 }
 
+/**
+ * Binds voucher download handlers for confirmation and reservation history.
+ *
+ * @param {{email: string}} session Active user session.
+ */
+function initVoucherDownloadActions(session) {
+  const confirmationBtn = document.getElementById(
+      'download-confirmation-voucher-btn');
+  if (confirmationBtn) {
+    confirmationBtn.addEventListener('click', () => {
+      const code = confirmationBtn.dataset.reservationCode;
+      if (code) {
+        downloadReservationVoucher(code, session);
+      }
+    });
+  }
+
+  const historyPanel = document.getElementById('my-reservations-panel');
+  if (historyPanel) {
+    historyPanel.addEventListener('click', (event) => {
+      const button = event.target.closest('[data-action="download-voucher"]');
+      if (!button) {
+        return;
+      }
+      const code = button.dataset.reservationCode;
+      if (code) {
+        downloadReservationVoucher(code, session);
+      }
+    });
+  }
+}
+
 document.addEventListener('DOMContentLoaded', () => {
 
   const session = window.JetlagAuth ? window.JetlagAuth.getActiveSession() : null;
   if (!session) {
-    window.location.href = LOGIN_PAGE_URL;
+    const returnTarget = `reservations.html${window.location.search}`
+      + `${window.location.hash}`;
+    window.location.href =
+      `${LOGIN_PAGE_URL}?redirect=${encodeURIComponent(returnTarget)}`;
     return;
   }
 
@@ -747,5 +895,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
   initBookingTabs();
   initReservationForm(session);
+  initVoucherDownloadActions(session);
   renderReservations(session);
 });
+})();
