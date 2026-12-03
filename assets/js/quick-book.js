@@ -49,8 +49,8 @@ function clearQuickBookFeedback(feedbackEl) {
 }
 
 /**
- * Initializes the interactive availability search form on index.html.
- * Validates criteria and redirects to availability.html with URL parameters.
+ * Initializes the interactive availability search form on index.php.
+ * Validates criteria and redirects to availability.php with URL parameters.
  */
 function initQuickBookSearch() {
   const roomsApi = window.JetlagRooms;

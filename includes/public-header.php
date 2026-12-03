@@ -32,21 +32,21 @@ $hasAvatar = $avatarPath !== '';
 
   <header data-auth-source="php">
     <div class="content flex_space">
-      <a href="<?= e(url('index.html#home')) ?>" class="logo">
+      <a href="<?= e(url('index.php#home')) ?>" class="logo">
         <img src="<?= e(url('assets/images/logo-airplane.svg')) ?>" alt="Logotipo de Jetlag Express Inn">
         <span class="logo-text">Jetlag Express Inn</span>
       </a>
       <nav class="navlinks" aria-label="Navegación principal">
         <ul id="menulist">
-          <li><a href="<?= e(url('index.html#home')) ?>">inicio</a></li>
-          <li><a href="<?= e(url('index.html#about')) ?>">nosotros</a></li>
-          <li><a href="<?= e(url('index.html#rooms')) ?>">habitaciones</a></li>
-          <li><a href="<?= e(url('index.html#services')) ?>">servicios</a></li>
-          <li><a href="<?= e(url('index.html#gallery')) ?>">galería</a></li>
-          <li><a href="<?= e(url('index.html#news')) ?>">noticias</a></li>
-          <li><a href="<?= e(url('index.html#contact')) ?>">contacto</a></li>
+          <li><a href="<?= e(url('index.php#home')) ?>">inicio</a></li>
+          <li><a href="<?= e(url('index.php#about')) ?>">nosotros</a></li>
+          <li><a href="<?= e(url('index.php#rooms')) ?>">habitaciones</a></li>
+          <li><a href="<?= e(url('index.php#services')) ?>">servicios</a></li>
+          <li><a href="<?= e(url('index.php#gallery')) ?>">galería</a></li>
+          <li><a href="<?= e(url('index.php#news')) ?>">noticias</a></li>
+          <li><a href="<?= e(url('index.php#contact')) ?>">contacto</a></li>
           <li>
-            <a href="<?= e(url('index.html#book')) ?>" class="nav-icon-link" aria-label="Buscar disponibilidad">
+            <a href="<?= e(url('index.php#book')) ?>" class="nav-icon-link" aria-label="Buscar disponibilidad">
               <span class="material-symbols-outlined" aria-hidden="true">search</span>
             </a>
           </li>

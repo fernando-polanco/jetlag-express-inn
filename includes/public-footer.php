@@ -7,7 +7,7 @@ $pageScripts = $pageScripts ?? [];
   <footer id="contact">
     <div class="container grid">
       <div class="box">
-        <a href="<?= e(url('index.html#home')) ?>" class="logo footer-logo">
+        <a href="<?= e(url('index.php#home')) ?>" class="logo footer-logo">
           <img src="<?= e(url('assets/images/logo-airplane.svg')) ?>" alt="Logotipo de Jetlag Express Inn">
           <span class="logo-text">Jetlag Express Inn</span>
         </a>
@@ -15,16 +15,16 @@ $pageScripts = $pageScripts ?? [];
           servicios pensados para que cada escala o estancia sea reparadora.</p>
 
         <div class="icon">
-          <a href="<?= e(url('index.html#contact')) ?>" aria-label="Facebook">
+          <a href="<?= e(url('index.php#contact')) ?>" aria-label="Facebook">
             <img src="<?= e(url('assets/images/social/facebook-icon.svg')) ?>" alt="Facebook">
           </a>
-          <a href="<?= e(url('index.html#contact')) ?>" aria-label="Instagram">
+          <a href="<?= e(url('index.php#contact')) ?>" aria-label="Instagram">
             <img src="<?= e(url('assets/images/social/instagram-icon.svg')) ?>" alt="Instagram">
           </a>
-          <a href="<?= e(url('index.html#contact')) ?>" aria-label="Twitter">
+          <a href="<?= e(url('index.php#contact')) ?>" aria-label="Twitter">
             <img src="<?= e(url('assets/images/social/twitter.svg')) ?>" alt="Twitter">
           </a>
-          <a href="<?= e(url('index.html#contact')) ?>" aria-label="YouTube">
+          <a href="<?= e(url('index.php#contact')) ?>" aria-label="YouTube">
             <img src="<?= e(url('assets/images/social/youtube.svg')) ?>" alt="YouTube">
           </a>
         </div>
@@ -33,11 +33,11 @@ $pageScripts = $pageScripts ?? [];
       <div class="box">
         <h2>Enlaces</h2>
         <ul>
-          <li><a href="<?= e(url('index.html#home')) ?>">Inicio</a></li>
-          <li><a href="<?= e(url('index.html#about')) ?>">Sobre Nosotros</a></li>
-          <li><a href="<?= e(url('index.html#rooms')) ?>">Habitaciones</a></li>
-          <li><a href="<?= e(url('index.html#services')) ?>">Servicios</a></li>
-          <li><a href="<?= e(url('index.html#contact')) ?>">Contacto</a></li>
+          <li><a href="<?= e(url('index.php#home')) ?>">Inicio</a></li>
+          <li><a href="<?= e(url('index.php#about')) ?>">Sobre Nosotros</a></li>
+          <li><a href="<?= e(url('index.php#rooms')) ?>">Habitaciones</a></li>
+          <li><a href="<?= e(url('index.php#services')) ?>">Servicios</a></li>
+          <li><a href="<?= e(url('index.php#contact')) ?>">Contacto</a></li>
         </ul>
       </div>
 

@@ -244,7 +244,7 @@ async function submitAuthForm(form, feedbackEl, fieldMap) {
         data.message || 'Operación exitosa. Redirigiendo...',
         'success',
     );
-    window.location.href = data.redirect || 'index.html';
+    window.location.href = data.redirect || 'index.php';
   } catch (error) {
     showFormFeedback(
         feedbackEl,

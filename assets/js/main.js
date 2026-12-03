@@ -225,7 +225,7 @@ function initUserDropdown() {
       updateNavbarAuthState();
       if (window.location.pathname.endsWith('reservations.html')
           || window.location.pathname.endsWith('account.html')) {
-        window.location.href = 'index.html';
+        window.location.href = 'index.php';
       }
     });
   }

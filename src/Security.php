@@ -201,7 +201,7 @@ final class Security
     /**
      * Valida un destino de redirección para huéspedes contra una lista blanca interna.
      */
-    public static function safeGuestRedirect(?string $target, string $default = '/index.html'): string
+    public static function safeGuestRedirect(?string $target, string $default = '/index.php'): string
     {
         $raw = trim((string) $target);
         if ($raw === '' || preg_match('/[\x00-\x1F\x7F\\\\]/', $raw) === 1) {
