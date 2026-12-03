@@ -16,8 +16,8 @@ if ($room === null) {
 }
 
 try {
-    Room::delete($id);
-    ImageUploader::delete(ROOM_IMAGE_DIR, $room['image_path'], ROOM_IMAGE_PREFIX);
+    $previousImage = Room::delete($id);
+    ImageUploader::delete(ROOM_IMAGE_DIR, $previousImage, ROOM_IMAGE_PREFIX);
     Security::flash('success', 'Habitación eliminada correctamente.');
 } catch (DomainException $e) {
     Security::flash('error', $e->getMessage());

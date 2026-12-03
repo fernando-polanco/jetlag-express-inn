@@ -5,32 +5,47 @@ Proyecto de la materia Desarrollo de Aplicaciones Web.
 
 ## Etapa actual
 
-**Etapa 1:** prototipo estático con HTML5, CSS3 y JavaScript. Las cuentas, sesiones, reservas y
-correos de confirmación se simulan en el navegador con `localStorage` y cookies.
+**Etapa 2 (en desarrollo):** migración a backend con **PHP 8.x nativo**, **MySQL/MariaDB (PDO)** y notificaciones por correo electrónico.
 
-**Etapa 2 (pendiente):** backend con PHP 8.x, MySQL y notificaciones por correo.
+- **Implementado:** Base de datos relacional (`database/schema.sql`, `seed.sql`), conexión PDO validada, panel de administración (`/admin/`) con gestión de habitaciones, tipos y reservas, seguridad (sesiones, CSRF, encabezados HTTP, protección de directorios) y guías técnicas.
+- **Pendiente:** Integración de autenticación de huéspedes, buscador público de disponibilidad y creación/consulta de reservas desde el sitio público (actualmente las vistas `.html` públicas conservan el prototipo de Etapa 1).
 
-## Requisitos
+## Stack tecnológico
 
-- [XAMPP](https://www.apachefriends.org/) (en la Etapa 1 solo se necesita Apache).
-- Un navegador moderno y conexión a internet para cargar las fuentes de Google.
+- **Frontend:** HTML5, CSS3 y JavaScript Vanilla (ES6+), sin frameworks ni herramientas de build.
+- **Backend:** PHP 8.x puro (estándar PSR-12) y MySQL/MariaDB mediante PDO.
+- **Entorno oficial:** [XAMPP](https://www.apachefriends.org/) (Apache 2.4, MariaDB/MySQL, PHP 8.x con `pdo_mysql`, `mbstring` y `fileinfo`, Sendmail).
 
-## Instalación
+## Instalación rápida en XAMPP
 
-1. Clona el repositorio dentro de `<xampp>/htdocs`:
+> Para instrucciones detalladas en **Windows, Linux y macOS** (permisos, Virtual Hosts, logs y solución de errores), consulta la [Guía de configuración XAMPP](docs/xampp-setup.md).
 
+1. Clona el repositorio dentro de `<xampp>/htdocs` (en la raíz o en un subdirectorio):
    ```bash
    git clone https://github.com/fernando-polanco/jetlag-express-inn.git
    ```
-
-2. Inicia Apache desde el panel de XAMPP.
-3. Abre <http://localhost/jetlag-express-inn/>.
+2. Inicia **Apache** y **MySQL** desde XAMPP.
+3. Crea la base de datos y los usuarios en MySQL/phpMyAdmin (no uses `root` de forma permanente en la app) e importa en orden:
+   - `database/schema.sql`
+   - `database/seed.sql`
+4. Copia `config/database.example.php` a `config/database.php` e introduce las credenciales del usuario de aplicación.
+5. *(Opcional)* Copia `config/app.local.example.php` a `config/app.local.php` si necesitas fijar manualmente `base_url`, `debug` o `timezone`. En Apache se autodetecta automáticamente.
+6. Crea el administrador inicial por CLI:
+   ```bash
+   php database/create-admin.php "Administrador" admin@jetlagexpressinn.com "TuContrasenaSegura123"
+   ```
+7. Configura `php.ini` y `sendmail.ini` (o `sendmail` del sistema) para el envío de correos de confirmación/cancelación.
+8. Accede en el navegador:
+   - Sitio público: `http://localhost/<ruta-en-htdocs>/`
+   - Panel de administración: `http://localhost/<ruta-en-htdocs>/admin/`
 
 ## Documentación
 
-- [Arquitectura](docs/architecture.md)
-- [Recursos y paleta](docs/resources.md)
-- [Lista de requisitos](docs/todo.md)
+- [Guía de configuración XAMPP](docs/xampp-setup.md)
+- [Arquitectura del sistema](docs/architecture.md)
+- [Base de datos](docs/database.md)
+- [Recursos, paleta y herramientas](docs/resources.md)
+- [Lista de requisitos (To Do)](docs/todo.md)
 
 ## Integrantes del equipo
 

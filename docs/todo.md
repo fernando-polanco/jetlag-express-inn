@@ -1,42 +1,45 @@
 # Lista de Verificación de Requisitos (To Do) — Jetlag Express Inn
 
-Este documento da seguimiento al cumplimiento de los requisitos técnicos del proyecto, indicando el estado actual y el componente exacto que lo implementa.
+Este documento da seguimiento al cumplimiento de los requisitos técnicos del proyecto, clasificando cada uno como **Implementado**, **Parcial** o **Pendiente**, junto con los componentes reales que lo respaldan.
 
-> **Nota:** El proyecto se encuentra en **Etapa 1 (Frontend estático)**. Los requisitos que requieren PHP, MySQL o servicios web permanecen pendientes para la **Etapa 2**.
+> **Estado actual:** **Etapa 2 en desarrollo** (línea base XAMPP/BD y panel de administración implementados; vistas públicas de Etapa 1 pendientes de migración a PHP).
 
 ## Requisitos del Proyecto
 
-- [x] **Manejo de sesiones de usuario** *(simulado en Etapa 1)*
-  - **Componente:** `assets/js/main.js` (`window.JetlagAuth`: `saveSession`, `getActiveSession`, `clearSession`, `updateNavbarAuthState`) y guardia de ruta en `assets/js/booking.js` (`DOMContentLoaded` redirige a `login.html` si no hay sesión activa).
-  - **Pendiente (Etapa 2):** Sesiones del lado del servidor con PHP (`$_SESSION`) e `includes/auth_guard.php`.
+- [ ] **Manejo de sesiones de usuario** — *Parcial*
+  - **Implementado (Admin):** Sesiones PHP seguras en `src/Security.php` (`startSession`, `login`, `logout`, `requireAdmin`) con cookies `HttpOnly`, `SameSite=Lax`, expiración por inactividad y regeneración de ID.
+  - **Implementado (Prototipo público):** Simulación en `assets/js/main.js` (`window.JetlagAuth`) y `assets/js/booking.js`.
+  - **Pendiente:** Integrar sesiones PHP para huéspedes en vistas públicas (`login.php`, `reservations.php`, `account.php`).
 
-- [ ] **Protección contra ataques básicos**
-  - **Avance actual:** Validación de entradas en frontend en `assets/js/auth.js`, `assets/js/rooms-data.js`, `assets/js/quick-book.js`, `assets/js/availability.js` y `assets/js/booking.js`; validación estricta de redirección interna (`getPostLoginRedirectUrl` en `assets/js/auth.js`); y prevención de inyección de HTML al renderizar datos mediante `textContent` en `assets/js/availability.js` y `assets/js/booking.js`.
-  - **Pendiente (Etapa 2):** Sentencias preparadas con PDO, `password_hash()` / `password_verify()`, escapado `htmlspecialchars()`, tokens CSRF y validación estricta en endpoints PHP (`src/`, `actions/`).
+- [ ] **Protección contra ataques básicos** — *Parcial*
+  - **Implementado (Backend):** Sentencias preparadas PDO (`src/Database.php`), `password_hash()` / `password_verify()` y bloqueo de fuerza bruta (`src/User.php`, `login_attempts`), escape HTML (`Security::escape()` / `e()`), tokens CSRF (`Security::csrfToken()`, `Security::requirePost()`), encabezados HTTP (`CSP`, `X-Frame-Options`, `X-Content-Type-Options`, `Referrer-Policy`, `Permissions-Policy`, `COOP`), prevención de *open redirect* (`Security::redirect()`), protección de directorios internos (`.htaccess`) y neutralización de fórmulas CSV (`actions/admin-reservations-export.php`).
+  - **Implementado (Frontend):** Validación y escape en `assets/js/auth.js`, `availability.js`, `booking.js`.
+  - **Pendiente:** Conectar los formularios públicos de huéspedes a endpoints PHP con CSRF y validación servidor.
 
-- [ ] **Administrar un catálogo de una base de datos (incluir búsqueda), con un campo vinculado a otro catálogo de la misma base de datos**
-  - **Pendiente (Etapa 2):** Tablas relacionadas en MySQL (`database/schema.sql`) y CRUD con búsqueda en `src/` y `actions/`.
+- [ ] **Administrar un catálogo de una base de datos (incluir búsqueda), con un campo vinculado a otro catálogo de la misma base de datos** — *Parcial*
+  - **Implementado:** Catálogo `rooms` vinculado a `room_types` en `database/schema.sql`, lógica en `src/Room.php` y `src/RoomType.php`, y CRUD administrativo completo con búsqueda y filtros en `admin/rooms.php`, `admin/room-form.php`, `admin/room-types.php` y `actions/admin-room-*.php`.
+  - **Pendiente:** Exponer el catálogo y búsqueda pública de habitaciones desde PHP en las vistas de huéspedes.
 
-- [ ] **Uso de vistas (snapshot), procedimientos almacenados (stored procedure) y disparadores (trigger)**
-  - **Pendiente (Etapa 2):** Definición de vistas SQL, procedimientos almacenados y triggers en `database/schema.sql`.
+- [x] **Uso de vistas (snapshot), procedimientos almacenados (stored procedure) y disparadores (trigger)** — *Implementado*
+  - **Componente:** `database/schema.sql` — 4 vistas (`v_rooms_catalog`, `v_reservations_detail`, `v_dashboard_summary`, `v_room_occupancy_today`), 1 función (`fn_room_is_available`), 7 procedimientos (`sp_search_rooms`, `sp_available_rooms`, `sp_create_reservation`, `sp_cancel_reservation`, `sp_set_reservation_status`, `sp_search_reservations`, `sp_occupancy_report`) y 9 triggers (`trg_*`).
 
-- [x] **Manejo de cookies y local storage**
-  - **Componente:** `assets/js/main.js` (sincronización de `jetlag_session` entre `localStorage` y `document.cookie` con `SameSite=Lax` y `max-age`), `assets/js/auth.js` (`localStorage` con clave `jetlag_users`) y `assets/js/booking.js` (`localStorage` con clave `jetlag_reservations`).
+- [x] **Manejo de cookies y local storage** — *Implementado*
+  - **Componente:** Cookies de sesión PHP en `src/Security.php` (`jetlag_sid`), además del prototipo frontend en `assets/js/main.js` (`jetlag_session`), `assets/js/auth.js` (`jetlag_users`) y `assets/js/booking.js` (`jetlag_reservations`).
 
-- [ ] **Subir y descargar archivos**
-  - **Avance actual:** La carga de foto de perfil (PNG/JPG, selector de archivos y Drag & Drop) fue desarrollada en la rama `feat/my-account` (`account.html`, `assets/js/account.js`), pendiente de integración a `dev`. La descarga de comprobantes individuales de reservación (`comprobante-JEX-XXXXXX.html` mediante `Blob` y `URL.createObjectURL`) fue implementada en `assets/js/booking.js` y `reservations.html`.
-  - **Pendiente:** Integrar la carga de archivos de `feat/my-account` en `dev`.
+- [ ] **Subir y descargar archivos** — *Parcial*
+  - **Implementado (Backend):** Carga validada y segura de imágenes de habitaciones (`src/ImageUploader.php`, `actions/admin-room-save.php`, `actions/admin-room-delete.php`) y descarga de reporte CSV de reservas (`actions/admin-reservations-export.php`).
+  - **Implementado (Frontend):** Carga simulada de foto de perfil ya integrada en `dev` (`account.html`, `assets/js/account.js` y `assets/css/account.css`) y descarga de comprobantes HTML en `assets/js/booking.js`.
+  - **Pendiente:** Persistencia real en servidor para la foto de perfil de `account.html` al migrar a PHP.
 
-- [x] **Estructura y claridad en el código**
-  - **Componente:** Separación modular de vistas (`index.html`, `availability.html`, `login.html`, `reservations.html`), estilos (`assets/css/variables.css`, `reset.css`, `style.css`, `home.css`, `availability.css`, `auth.css`, `reservations.css`) y lógica (`assets/js/main.js`, `rooms-data.js`, `quick-book.js`, `availability.js`, `auth.js`, `booking.js`), siguiendo las convenciones de `AGENTS.md` (Google HTML/CSS/JS Style Guides y JSDoc).
+- [x] **Estructura y claridad en el código** — *Implementado*
+  - **Componente:** Separación en capas (`config/`, `includes/`, `src/`, `actions/`, `admin/`, `database/`, `assets/`), estándares PSR-12 / MySQL / Google Style Guides documentados en `AGENTS.md`.
 
-- [ ] **Usar AJAX + JSON con un servicio Web**
-  - **Pendiente (Etapa 2):** Peticiones asíncronas (`fetch`) consumiendo y enviando JSON hacia endpoints PHP en `actions/`.
+- [ ] **Usar AJAX + JSON con un servicio Web** — *Parcial*
+  - **Implementado:** Búsqueda asíncrona de habitaciones en el panel de administración mediante `fetch` + JSON (`assets/js/admin.js` → `actions/admin-room-search.php`).
+  - **Pendiente:** Endpoints JSON públicos para consulta de disponibilidad y gestión de reservas de huéspedes.
 
-- [x] **Uso de JavaScript para validación y generación dinámica de contenido**
-  - **Componente:**
-    - Validación: `assets/js/auth.js` (`validateName`, `validateEmail`, `validatePassword`, `validateConfirmPassword`), `assets/js/rooms-data.js` (`validateRoom`, `validateCheckIn`, `validateCheckOut`, `validateGuestCount`, `validateCapacity`), `assets/js/quick-book.js` (buscador `#quick-book-form`), `assets/js/availability.js` (parámetros URL en `availability.html`) y `assets/js/booking.js` (formulario `#reservation-form`).
-    - Generación dinámica: `assets/js/availability.js` (tarjetas y estados en `availability.html` usando `<template id="availability-card-template">`), `assets/js/booking.js` (`renderReservations` usando `<template id="reservation-card-template">`), `assets/js/main.js` (carruseles dinámicos, puntos de paginación y menú de usuario).
+- [x] **Uso de JavaScript para validación y generación dinámica de contenido** — *Implementado*
+  - **Componente:** Validación y renderizado dinámico en `assets/js/admin.js`, `assets/js/availability.js`, `assets/js/booking.js`, `assets/js/auth.js`, `assets/js/quick-book.js`, `assets/js/account.js` y `assets/js/main.js`.
 
-- [x] **Diseño de interfaz con media-query-print**
-  - **Componente:** `assets/css/reservations.css` (`@page` y `@media print` para optimizar la impresión de la vista de confirmación y el historial en `reservations.html`) y el comprobante HTML5 autónomo generado por `buildVoucherHtml` en `assets/js/booking.js`.
+- [x] **Diseño de interfaz con media-query-print** — *Implementado*
+  - **Componente:** `assets/css/reservations.css` (`@page` y `@media print`) y comprobante HTML autónomo (`buildVoucherHtml` en `assets/js/booking.js`).

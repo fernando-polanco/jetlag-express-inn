@@ -2,11 +2,34 @@
 
 declare(strict_types=1);
 
-date_default_timezone_set('America/Merida');
+$localConfigFile = __DIR__ . '/app.local.php';
+$localConfig = is_file($localConfigFile) ? require $localConfigFile : [];
+if (!is_array($localConfig)) {
+    $localConfig = [];
+}
+
+$envDebug = getenv('APP_DEBUG');
+$debug = $envDebug !== false
+    ? filter_var($envDebug, FILTER_VALIDATE_BOOL)
+    : (bool) ($localConfig['debug'] ?? false);
+
+$envTimezone = getenv('APP_TIMEZONE');
+$timezone = $envTimezone !== false && $envTimezone !== ''
+    ? $envTimezone
+    : (string) ($localConfig['timezone'] ?? 'America/Merida');
+
+date_default_timezone_set($timezone);
 
 define('BASE_PATH', dirname(__DIR__));
-define('BASE_URL', '/DAW/Proyecto%20Final/jetlag-express-inn');
-define('APP_DEBUG', false);
+
+$envBaseUrl = getenv('APP_BASE_URL');
+$configuredBaseUrl = $envBaseUrl !== false
+    ? $envBaseUrl
+    : (isset($localConfig['base_url']) ? (string) $localConfig['base_url'] : null);
+
+define('BASE_URL', App::resolveBaseUrl($configuredBaseUrl));
+define('APP_DEBUG', $debug);
+define('APP_TIMEZONE', $timezone);
 define('SESSION_NAME', 'jetlag_sid');
 define('SESSION_IDLE_SECONDS', 1800);
 define('LOGIN_MAX_ATTEMPTS', 5);

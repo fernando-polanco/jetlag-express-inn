@@ -17,7 +17,7 @@ if ($id > 0 && $existing === null) {
 }
 
 $data = Room::fromInput($_POST);
-$errors = Room::validate($data);
+$errors = Room::validate($data, $existing);
 $newImage = null;
 
 if ($errors === [] && ImageUploader::hasUpload($_FILES['image'] ?? null)) {
@@ -35,9 +35,9 @@ if ($errors !== []) {
 
 try {
     if ($existing !== null) {
-        Room::update($id, $data, $newImage);
+        $previousImage = Room::update($id, $data, $newImage);
         if ($newImage !== null) {
-            ImageUploader::delete(ROOM_IMAGE_DIR, $existing['image_path'], ROOM_IMAGE_PREFIX);
+            ImageUploader::delete(ROOM_IMAGE_DIR, $previousImage, ROOM_IMAGE_PREFIX);
         }
         Security::flash('success', 'Habitación actualizada correctamente.');
     } else {
@@ -48,6 +48,9 @@ try {
     ImageUploader::delete(ROOM_IMAGE_DIR, $newImage, ROOM_IMAGE_PREFIX);
     Security::rememberForm($data, ['form' => $e->getMessage()]);
     Security::redirect($formUrl);
+} catch (Throwable $e) {
+    ImageUploader::delete(ROOM_IMAGE_DIR, $newImage, ROOM_IMAGE_PREFIX);
+    throw $e;
 }
 
 Security::redirect('/admin/rooms.php');

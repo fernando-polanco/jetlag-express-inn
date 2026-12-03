@@ -1,0 +1,8 @@
+Options -Indexes
+DirectoryIndex index.html index.php
+
+<FilesMatch "(^\.|\.(sql|md|log|ini|bak|example\.php)$)">
+  Require all denied
+</FilesMatch>
+
+RedirectMatch 404 "/\.(git|vscode)(/|$)"
