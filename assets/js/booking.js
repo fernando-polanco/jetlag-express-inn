@@ -375,9 +375,10 @@
       }
     }
 
-    function showConfirmation(reservation) {
+    function showConfirmation(reservation, emailSent = false, serverMessage = '') {
       document.getElementById('confirmation-message').textContent =
-        `Tu solicitud para ${reservation.room_name} fue registrada con `
+        serverMessage
+        || `Tu solicitud para ${reservation.room_name} fue registrada con `
         + 'disponibilidad confirmada.';
       document.getElementById('confirmation-code').textContent =
         reservation.code;
@@ -393,6 +394,14 @@
         reservation.contact_email;
       document.getElementById('confirmation-subject').textContent =
         `Reserva ${reservation.code} (${reservation.status_label})`;
+      const emailStatusEl = document.getElementById(
+          'confirmation-email-status');
+      if (emailStatusEl) {
+        emailStatusEl.textContent = emailSent
+          ? `Confirmación enviada a ${reservation.contact_email}.`
+          : 'No se pudo enviar el correo en este momento; tu reserva sigue '
+            + 'confirmada y puedes descargar tu comprobante.';
+      }
       document.getElementById('confirmation-body').textContent =
         `Estancia del ${formatDisplayDate(reservation.check_in)} al `
         + `${formatDisplayDate(reservation.check_out)} (`
@@ -704,7 +713,10 @@
           return;
         }
 
-        showConfirmation(payload.reservation);
+        showConfirmation(
+            payload.reservation,
+            payload.email_sent === true,
+            payload.message || '');
         await loadReservations();
       } catch (error) {
         showFeedback(

@@ -49,7 +49,7 @@ require __DIR__ . '/../includes/admin-header.php';
           <div><dt>Noches</dt><dd><?= e((string) $reservation['nights']) ?></dd></div>
           <div><dt>Huéspedes</dt><dd><?= e((string) $reservation['adults']) ?> adulto(s), <?= e((string) $reservation['children']) ?> niño(s)</dd></div>
           <div><dt>Registrada</dt><dd><?= e($reservation['created_at']) ?></dd></div>
-          <div><dt>Último correo de confirmación</dt><dd><?= e($reservation['confirmation_sent_at'] ?? 'Sin enviar') ?></dd></div>
+          <div><dt>Último correo de confirmación</dt><dd><?= e($reservation['confirmation_sent_at'] ?? ($isConfirmed ? 'Pendiente de envío' : 'Sin enviar')) ?></dd></div>
         </dl>
 
         <?php if ($isConfirmed) : ?>

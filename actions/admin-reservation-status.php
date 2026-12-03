@@ -26,12 +26,15 @@ try {
 if ($status === 'cancelled') {
     $reservation = Reservation::findByCode($code);
     $sent = $reservation !== null && Mailer::sendReservationCancellation($reservation);
-    Security::flash(
-        'success',
-        'Reserva cancelada. ' . ($sent
-            ? 'Se notificó al huésped por correo.'
-            : 'No fue posible enviar el correo de notificación.')
-    );
+    if ($sent) {
+        Security::flash('success', 'Reserva cancelada. Se notificó al huésped por correo.');
+    } else {
+        Security::flash(
+            'error',
+            'Reserva cancelada, pero no fue posible enviar el correo de notificación. '
+            . 'Revisa la configuración SMTP.'
+        );
+    }
 } else {
     Security::flash('success', 'Reserva marcada como finalizada.');
 }
