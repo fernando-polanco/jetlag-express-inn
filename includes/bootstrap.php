@@ -2,7 +2,11 @@
 
 declare(strict_types=1);
 
+require_once __DIR__ . '/../src/App.php';
 require_once __DIR__ . '/../config/config.php';
+
+ini_set('display_errors', APP_DEBUG ? '1' : '0');
+ini_set('log_errors', '1');
 
 spl_autoload_register(static function (string $class): void {
     $file = BASE_PATH . '/src/' . $class . '.php';
@@ -33,6 +37,11 @@ set_exception_handler(static function (Throwable $e): void {
 function e(?string $value): string
 {
     return Security::escape($value);
+}
+
+function url(string $path = ''): string
+{
+    return App::url($path);
 }
 
 Security::startSession();
