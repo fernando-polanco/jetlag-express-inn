@@ -184,7 +184,7 @@ require __DIR__ . '/includes/public-header.php';
     }
     $capacity = (int) $room['capacity'];
     $capacityLabel = $capacity === 1 ? 'Huésped máx.' : 'Huéspedes máx.';
-    $reserveTarget = '/reservations.html?room=' . rawurlencode((string) $room['slug']) . '#nueva-reserva';
+    $reserveTarget = '/reservations.php?room=' . rawurlencode((string) $room['slug']) . '#nueva-reserva';
     $reserveHref = $isGuestLoggedIn
         ? url(ltrim($reserveTarget, '/'))
         : url('login.php?redirect=' . rawurlencode($reserveTarget));

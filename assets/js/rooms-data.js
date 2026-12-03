@@ -1,92 +1,13 @@
 'use strict';
 
-const RESERVATIONS_STORAGE_KEY = 'jetlag_reservations';
 const MS_PER_DAY = 86400000;
 const MAX_NIGHTS = 30;
-const ROOM_IMAGE_PATH = 'assets/images/rooms/';
 const ISO_DATE_PATTERN = /^(\d{4})-(\d{2})-(\d{2})$/;
 const WEEKDAYS_SHORT = ['dom', 'lun', 'mar', 'mié', 'jue', 'vie', 'sáb'];
 const MONTHS_SHORT = [
   'ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov',
   'dic',
 ];
-
-const ROOMS = [
-  {
-    id: 'estandar',
-    name: 'Habitación Estándar',
-    image: 'room-1.png',
-    capacity: 2,
-    description: 'Cama matrimonial, escritorio funcional y aislamiento '
-      + 'acústico ideal para escalas cortas.',
-  },
-  {
-    id: 'estudio-express',
-    name: 'Estudio Express',
-    image: 'room-2.png',
-    capacity: 2,
-    description: 'Espacio compacto con cafetera, Wi-Fi de alta velocidad y '
-      + 'check-in prioritario.',
-  },
-  {
-    id: 'doble-ejecutiva',
-    name: 'Doble Ejecutiva',
-    image: 'room-3.png',
-    capacity: 4,
-    description: 'Dos camas queen, zona de trabajo ergonómica y desayuno '
-      + 'continental incluido.',
-  },
-  {
-    id: 'suite-junior',
-    name: 'Suite Junior',
-    image: 'room-4.png',
-    capacity: 3,
-    description: 'Sala de estar independiente, cama king size y ventanales '
-      + 'con cortinas blackout.',
-  },
-  {
-    id: 'deluxe-vista',
-    name: 'Deluxe con Vista',
-    image: 'room-5.png',
-    capacity: 3,
-    description: 'Vista panorámica a los jardines, minibar de cortesía y '
-      + 'amenidades premium.',
-  },
-  {
-    id: 'suite-familiar',
-    name: 'Suite Familiar',
-    image: 'room-6.png',
-    capacity: 6,
-    description: 'Amplia distribución con dos recámaras conectadas para '
-      + 'viajar cómodamente en grupo.',
-  },
-  {
-    id: 'suite-panoramica',
-    name: 'Suite Panorámica',
-    image: 'room-7.png',
-    capacity: 4,
-    description: 'Terraza privada, tina de hidromasaje y acceso directo al '
-      + 'área de spa.',
-  },
-  {
-    id: 'suite-presidencial',
-    name: 'Suite Presidencial',
-    image: 'room-8.png',
-    capacity: 4,
-    description: 'Nuestra máxima experiencia de lujo con comedor privado y '
-      + 'servicio personalizado 24/7.',
-  },
-];
-
-/**
- * Finds a room definition in the catalog by its identifier.
- *
- * @param {string} roomId Room identifier.
- * @return {Object|null} Matching room object or null if not found.
- */
-function getRoomById(roomId) {
-  return ROOMS.find((room) => room.id === roomId) || null;
-}
 
 /**
  * Pads a numeric value to two digits with leading zero.
@@ -207,69 +128,6 @@ function formatGuests(adults, children) {
 }
 
 /**
- * Reads stored reservations from localStorage.
- *
- * @return {Array<Object>} List of stored reservation objects.
- */
-function getStoredReservations() {
-  const raw = window.localStorage.getItem(RESERVATIONS_STORAGE_KEY);
-  if (!raw) {
-    return [];
-  }
-  try {
-    const parsed = JSON.parse(raw);
-    return Array.isArray(parsed) ? parsed : [];
-  } catch (error) {
-    return [];
-  }
-}
-
-/**
- * Persists reservations array to localStorage.
- *
- * @param {Array<Object>} reservations Reservation objects to store.
- */
-function saveStoredReservations(reservations) {
-  window.localStorage.setItem(
-      RESERVATIONS_STORAGE_KEY, JSON.stringify(reservations));
-}
-
-/**
- * Checks whether a room has no overlapping reservations in the given range.
- *
- * @param {string} roomId Room identifier.
- * @param {string} checkIn Check-in ISO date.
- * @param {string} checkOut Check-out ISO date.
- * @return {boolean} True if the room is available for the entire interval.
- */
-function isRoomAvailable(roomId, checkIn, checkOut) {
-  return !getStoredReservations().some((reservation) =>
-    reservation.roomId === roomId
-      && reservation.checkIn < checkOut
-      && checkIn < reservation.checkOut);
-}
-
-/**
- * Filters the room catalog (legacy Etapa 1 helper removed; use actions/availability-search.php).
- */
-
-/**
- * Validates a selected room identifier.
- *
- * @param {string} roomId Room identifier.
- * @return {string} Error message or empty string if valid.
- */
-function validateRoom(roomId) {
-  if (!roomId) {
-    return 'Selecciona una habitación.';
-  }
-  if (!getRoomById(roomId)) {
-    return 'La habitación seleccionada no es válida.';
-  }
-  return '';
-}
-
-/**
  * Validates a check-in ISO date against today's date.
  *
  * @param {string} checkIn Check-in ISO date.
@@ -330,23 +188,6 @@ function validateGuestCount(value, min, emptyMessage, invalidMessage) {
   const parsed = Number(value);
   if (!Number.isInteger(parsed) || parsed < min) {
     return invalidMessage;
-  }
-  return '';
-}
-
-/**
- * Validates that total guests do not exceed the selected room's capacity.
- *
- * @param {string} roomId Room identifier.
- * @param {number} adults Number of adults.
- * @param {number} children Number of children.
- * @return {string} Error message or empty string if valid.
- */
-function validateCapacity(roomId, adults, children) {
-  const room = getRoomById(roomId);
-  if (room && adults + children > room.capacity) {
-    return `La ${room.name} admite máximo `
-      + `${formatCount(room.capacity, 'huésped', 'huéspedes')}.`;
   }
   return '';
 }
@@ -431,18 +272,15 @@ function buildModifySearchUrl(criteria) {
  *   adults: number,
  *   children: number
  * }} criteria Search and room selection parameters.
- * @return {string} Relative URL to reservations.html with query and hash.
+ * @return {string} Relative URL to reservations.php with query and hash.
  */
 function buildReservationUrl(criteria) {
   const params = buildSearchParams(criteria);
-  return `reservations.html?${params.toString()}#nueva-reserva`;
+  return `reservations.php?${params.toString()}#nueva-reserva`;
 }
 
 window.JetlagRooms = {
   MAX_NIGHTS,
-  RESERVATIONS_STORAGE_KEY,
-  ROOM_IMAGE_PATH,
-  ROOMS,
   addDaysToIso,
   buildAvailabilityUrl,
   buildModifySearchUrl,
@@ -451,17 +289,10 @@ window.JetlagRooms = {
   formatCount,
   formatDisplayDate,
   formatGuests,
-  getRoomById,
-  getStoredReservations,
   getTodayIso,
-  isRoomAvailable,
   padTwoDigits,
   parseIsoDate,
-  saveStoredReservations,
-  toIsoDate,
-  validateCapacity,
   validateCheckIn,
   validateCheckOut,
   validateGuestCount,
-  validateRoom,
 };
