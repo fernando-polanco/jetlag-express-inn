@@ -10,14 +10,24 @@ final class ImageUploader
         'image/webp' => 'webp',
     ];
 
+    private const IMAGE_TYPES = [
+        'image/jpeg' => IMAGETYPE_JPEG,
+        'image/png' => IMAGETYPE_PNG,
+        'image/webp' => IMAGETYPE_WEBP,
+    ];
+
     public static function hasUpload(?array $file): bool
     {
         return $file !== null
             && ($file['error'] ?? UPLOAD_ERR_NO_FILE) !== UPLOAD_ERR_NO_FILE;
     }
 
-    public static function store(array $file, string $directory, string $prefix): string
-    {
+    public static function store(
+        array $file,
+        string $directory,
+        string $prefix,
+        int $maxBytes = ROOM_IMAGE_MAX_BYTES
+    ): string {
         $error = $file['error'] ?? UPLOAD_ERR_NO_FILE;
         if ($error === UPLOAD_ERR_INI_SIZE || $error === UPLOAD_ERR_FORM_SIZE) {
             throw new DomainException('La imagen supera el tamaño máximo permitido (2 MB).');
@@ -30,7 +40,8 @@ final class ImageUploader
         if (!is_uploaded_file($tmp)) {
             throw new DomainException('La carga de la imagen no es válida.');
         }
-        if ((int) ($file['size'] ?? 0) > ROOM_IMAGE_MAX_BYTES) {
+        $size = (int) ($file['size'] ?? 0);
+        if ($size <= 0 || $size > $maxBytes) {
             throw new DomainException('La imagen supera el tamaño máximo permitido (2 MB).');
         }
 
@@ -40,7 +51,14 @@ final class ImageUploader
         }
 
         $info = getimagesize($tmp);
-        if ($info === false || $info[0] > 6000 || $info[1] > 6000) {
+        if (
+            $info === false
+            || $info[0] <= 0
+            || $info[1] <= 0
+            || $info[0] > 6000
+            || $info[1] > 6000
+            || ($info[2] ?? null) !== self::IMAGE_TYPES[$mime]
+        ) {
             throw new DomainException('El archivo no es una imagen válida o es demasiado grande.');
         }
 
@@ -72,5 +90,28 @@ final class ImageUploader
         if (is_file($path) && !unlink($path)) {
             error_log("No se pudo eliminar la imagen: {$path}");
         }
+    }
+
+    public static function deleteByRelativePath(
+        string $directory,
+        ?string $relativePath,
+        string $publicPrefix,
+        string $filePrefix
+    ): void {
+        if ($relativePath === null || $relativePath === '') {
+            return;
+        }
+
+        $normalized = str_replace('\\', '/', $relativePath);
+        $prefixNormalized = rtrim(str_replace('\\', '/', $publicPrefix), '/') . '/';
+        if (
+            str_contains($normalized, '..')
+            || !str_starts_with($normalized, $prefixNormalized)
+        ) {
+            return;
+        }
+
+        $filename = substr($normalized, strlen($prefixNormalized));
+        self::delete($directory, $filename, $filePrefix);
     }
 }
