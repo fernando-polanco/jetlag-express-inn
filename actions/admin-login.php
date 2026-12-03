@@ -16,7 +16,7 @@ if ($email === '' || $password === '' || mb_strlen($email) > 190 || strlen($pass
 
 try {
     $user = User::authenticate($email, $password, Security::clientIp());
-} catch (RuntimeException $e) {
+} catch (TooManyAttemptsException $e) {
     Security::rememberForm(['email' => $email], ['form' => $e->getMessage()]);
     Security::redirect('/admin/login.php');
 }

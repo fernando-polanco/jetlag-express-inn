@@ -48,10 +48,7 @@ final class User
                 'role' => $role,
             ]);
         } catch (PDOException $e) {
-            if ((int) ($e->errorInfo[1] ?? 0) === 1062) {
-                throw new DomainException('El correo ya está registrado.');
-            }
-            throw $e;
+            throw Database::translate($e);
         }
         return (int) $pdo->lastInsertId();
     }
@@ -82,12 +79,16 @@ final class User
         $stmt->bindValue('minutes', LOGIN_WINDOW_MINUTES, PDO::PARAM_INT);
         $stmt->execute();
         if ((int) $stmt->fetchColumn() >= LOGIN_MAX_ATTEMPTS) {
-            throw new RuntimeException(
+            throw new TooManyAttemptsException(
                 'Demasiados intentos fallidos. Inténtalo de nuevo en unos minutos.'
             );
         }
 
-        $stmt = $pdo->prepare('SELECT * FROM users WHERE email = :email');
+        $stmt = $pdo->prepare(
+            'SELECT id, name, email, password_hash, role, avatar_path, is_active
+             FROM users
+             WHERE email = :email'
+        );
         $stmt->execute(['email' => $email]);
         $user = $stmt->fetch();
         $hash = $user !== false ? (string) $user['password_hash'] : self::DUMMY_HASH;

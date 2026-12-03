@@ -9,17 +9,20 @@ final class Security
         if (PHP_SAPI === 'cli' || session_status() === PHP_SESSION_ACTIVE) {
             return;
         }
+
         ini_set('session.use_strict_mode', '1');
         ini_set('session.use_only_cookies', '1');
+        ini_set('session.use_trans_sid', '0');
+
+        if (PHP_VERSION_ID < 80400) {
+            ini_set('session.sid_length', '48');
+            ini_set('session.sid_bits_per_character', '6');
+        }
+
         session_name(SESSION_NAME);
-        session_set_cookie_params([
-            'lifetime' => 0,
-            'path' => '/',
-            'secure' => self::isHttps(),
-            'httponly' => true,
-            'samesite' => 'Lax',
-        ]);
+        session_set_cookie_params(self::cookieParams(0));
         session_start();
+
         $now = time();
         $last = (int) ($_SESSION['last_activity'] ?? $now);
         if ($now - $last > SESSION_IDLE_SECONDS) {
@@ -31,13 +34,19 @@ final class Security
 
     public static function sendHeaders(): void
     {
-        if (PHP_SAPI === 'cli') {
+        if (PHP_SAPI === 'cli' || headers_sent()) {
             return;
         }
+
         header_remove('X-Powered-By');
         header('X-Content-Type-Options: nosniff');
         header('X-Frame-Options: DENY');
         header('Referrer-Policy: same-origin');
+        header('Permissions-Policy: geolocation=(), microphone=(), camera=()');
+        header('Cross-Origin-Opener-Policy: same-origin');
+        if (self::isHttps()) {
+            header('Strict-Transport-Security: max-age=31536000; includeSubDomains');
+        }
         header(
             "Content-Security-Policy: default-src 'self'; "
             . "script-src 'self'; "
@@ -71,6 +80,7 @@ final class Security
         if (empty($_SESSION['csrf_token']) || !is_string($_SESSION['csrf_token'])) {
             $_SESSION['csrf_token'] = bin2hex(random_bytes(32));
         }
+
         return $_SESSION['csrf_token'];
     }
 
@@ -92,6 +102,7 @@ final class Security
             header('Allow: POST');
             exit('Método no permitido.');
         }
+
         if (!self::verifyCsrf($_POST['csrf_token'] ?? null)) {
             http_response_code(403);
             exit('Solicitud inválida o expirada. Regresa e inténtalo de nuevo.');
@@ -113,17 +124,28 @@ final class Security
     public static function logout(): void
     {
         $_SESSION = [];
-        session_regenerate_id(true);
+        if (session_status() === PHP_SESSION_ACTIVE) {
+            if (ini_get('session.use_cookies')) {
+                setcookie(session_name(), '', self::cookieParams(time() - 42000));
+            }
+            session_destroy();
+        }
     }
 
     public static function currentUser(): ?array
     {
         $user = $_SESSION['user'] ?? null;
+
         return is_array($user) ? $user : null;
     }
 
     public static function requireAdmin(bool $json = false): array
     {
+        if (!headers_sent()) {
+            header('Cache-Control: no-store, no-cache, must-revalidate, max-age=0');
+            header('Pragma: no-cache');
+        }
+
         $session = self::currentUser();
         $user = $session !== null ? User::findById((int) $session['id']) : null;
         if ($user === null || $user['role'] !== 'admin' || (int) $user['is_active'] !== 1) {
@@ -133,12 +155,17 @@ final class Security
             }
             self::redirect('/admin/login.php');
         }
+
         return $user;
     }
 
     public static function redirect(string $path): never
     {
-        header('Location: ' . BASE_URL . $path);
+        if (!str_starts_with($path, '/') || str_starts_with($path, '//') || str_contains($path, '://')) {
+            throw new InvalidArgumentException('Solo se permiten redirecciones internas.');
+        }
+
+        header('Location: ' . App::url($path));
         exit;
     }
 
@@ -160,6 +187,7 @@ final class Security
     {
         $flash = $_SESSION['flash'] ?? null;
         unset($_SESSION['flash']);
+
         return is_array($flash) ? $flash : null;
     }
 
@@ -172,6 +200,23 @@ final class Security
     {
         $form = $_SESSION['form'] ?? ['old' => [], 'errors' => []];
         unset($_SESSION['form']);
+
         return $form;
+    }
+
+    /**
+     * @return array{lifetime: int, path: string, secure: bool, httponly: bool, samesite: string}
+     */
+    private static function cookieParams(int $expires): array
+    {
+        $cookiePath = BASE_URL === '' ? '/' : BASE_URL . '/';
+
+        return [
+            'lifetime' => $expires,
+            'path' => $cookiePath,
+            'secure' => self::isHttps(),
+            'httponly' => true,
+            'samesite' => 'Lax',
+        ];
     }
 }
