@@ -32,6 +32,8 @@ define('APP_DEBUG', $debug);
 define('APP_TIMEZONE', $timezone);
 define('SESSION_NAME', 'jetlag_sid');
 define('SESSION_IDLE_SECONDS', 1800);
+define('REMEMBER_COOKIE_NAME', 'jetlag_remember');
+define('REMEMBER_COOKIE_DAYS', 30);
 define('LOGIN_MAX_ATTEMPTS', 5);
 define('LOGIN_WINDOW_MINUTES', 15);
 define('PASSWORD_MIN_LENGTH', 8);

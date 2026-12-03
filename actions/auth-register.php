@@ -83,16 +83,19 @@ if ($user === null) {
 }
 
 Security::login($user);
+Security::issueRememberCookie((int) $user['id']);
 
 if ($expectsJson) {
     Security::json([
         'ok' => true,
         'message' => '¡Cuenta creada con éxito! Redirigiendo...',
         'redirect' => App::url($redirect),
+        'remember' => true,
         'user' => [
             'name' => $user['name'],
             'email' => $user['email'],
             'role' => $user['role'],
+            'avatar_path' => $user['avatar_path'] ?? null,
         ],
     ], 201);
 }

@@ -2,8 +2,21 @@
 
 declare(strict_types=1);
 
+$authUserPayload = '';
+if ($isGuestLoggedIn && $guestUser !== null) {
+    $authUserPayload = json_encode([
+        'name' => (string) ($guestUser['name'] ?? ''),
+        'email' => (string) ($guestUser['email'] ?? ''),
+        'role' => (string) ($guestUser['role'] ?? 'guest'),
+        'avatar_path' => $hasAvatar ? $avatarPath : null,
+    ], JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR);
+}
 ?>
-  <header data-auth-source="php">
+  <header data-auth-source="php"
+    data-authenticated="<?= $isGuestLoggedIn ? '1' : '0' ?>"
+    data-remember="<?= $isGuestLoggedIn && !empty($_COOKIE[REMEMBER_COOKIE_NAME]) ? '1' : '0' ?>"
+    data-session-url="<?= e(url('actions/auth-session.php')) ?>"
+    data-auth-user="<?= e($authUserPayload) ?>">
     <div class="content flex_space">
       <a href="<?= e(url('index.php#home')) ?>" class="logo">
         <img src="<?= e(url('assets/images/logo-airplane.svg')) ?>" alt="Logotipo de Jetlag Express Inn">
