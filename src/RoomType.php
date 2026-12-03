@@ -13,7 +13,7 @@ final class RoomType
         ];
     }
 
-    public static function validate(array $data): array
+    public static function validate(array $data, ?int $id = null): array
     {
         $errors = [];
         $length = mb_strlen($data['name']);
@@ -23,16 +23,28 @@ final class RoomType
         if (mb_strlen($data['description']) > 255) {
             $errors['description'] = 'La descripción no puede superar 255 caracteres.';
         }
+
+        if ($id !== null && $data['is_active'] === 0) {
+            $stmt = Database::connection()->prepare(
+                'SELECT COUNT(*) FROM rooms WHERE room_type_id = :id AND is_active = 1'
+            );
+            $stmt->execute(['id' => $id]);
+            if ((int) $stmt->fetchColumn() > 0) {
+                $errors['form'] = 'Desactiva primero las habitaciones activas asociadas a este tipo.';
+            }
+        }
+
         return $errors;
     }
 
     public static function all(): array
     {
         return Database::connection()->query(
-            'SELECT t.*, COUNT(r.id) AS room_count
+            'SELECT t.id, t.name, t.description, t.is_active, t.created_at, t.updated_at,
+                    COUNT(r.id) AS room_count
              FROM room_types t
              LEFT JOIN rooms r ON r.room_type_id = t.id
-             GROUP BY t.id
+             GROUP BY t.id, t.name, t.description, t.is_active, t.created_at, t.updated_at
              ORDER BY t.name'
         )->fetchAll();
     }
@@ -40,19 +52,26 @@ final class RoomType
     public static function options(?int $includeId = null): array
     {
         $stmt = Database::connection()->prepare(
-            'SELECT id, name FROM room_types
+            'SELECT id, name
+             FROM room_types
              WHERE is_active = 1 OR id = :id
              ORDER BY name'
         );
         $stmt->execute(['id' => $includeId ?? 0]);
+
         return $stmt->fetchAll();
     }
 
     public static function find(int $id): ?array
     {
-        $stmt = Database::connection()->prepare('SELECT * FROM room_types WHERE id = :id');
+        $stmt = Database::connection()->prepare(
+            'SELECT id, name, description, is_active, created_at, updated_at
+             FROM room_types
+             WHERE id = :id'
+        );
         $stmt->execute(['id' => $id]);
         $row = $stmt->fetch();
+
         return $row === false ? null : $row;
     }
 
@@ -70,8 +89,9 @@ final class RoomType
                 'is_active' => $data['is_active'],
             ]);
         } catch (PDOException $e) {
-            throw self::translate($e);
+            throw Database::translate($e);
         }
+
         return (int) $pdo->lastInsertId();
     }
 
@@ -90,7 +110,7 @@ final class RoomType
                 'id' => $id,
             ]);
         } catch (PDOException $e) {
-            throw self::translate($e);
+            throw Database::translate($e);
         }
     }
 
@@ -108,13 +128,5 @@ final class RoomType
             }
             throw Database::translate($e);
         }
-    }
-
-    private static function translate(PDOException $e): Throwable
-    {
-        if ((int) ($e->errorInfo[1] ?? 0) === 1062) {
-            return new DomainException('Ya existe un tipo de habitación con ese nombre.');
-        }
-        return Database::translate($e);
     }
 }

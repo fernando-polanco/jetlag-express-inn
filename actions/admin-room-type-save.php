@@ -16,7 +16,7 @@ if ($id > 0 && RoomType::find($id) === null) {
 }
 
 $data = RoomType::fromInput($_POST);
-$errors = RoomType::validate($data);
+$errors = RoomType::validate($data, $id > 0 ? $id : null);
 
 if ($errors !== []) {
     Security::rememberForm($data, $errors);
