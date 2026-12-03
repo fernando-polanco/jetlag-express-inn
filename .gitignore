@@ -4,9 +4,14 @@ Thumbs.db
 
 AGENTS.md
 
-# Secretos (Etapa 2)
+# Secretos y configuración local (Etapa 2)
 config/database.php
+config/app.local.php
 .env
+*.log
+*.sql.bak
+*.local.sql
+database/backups/
 
 # Imágenes cargadas desde el panel de administración
 assets/images/rooms/room-????????????????.*
