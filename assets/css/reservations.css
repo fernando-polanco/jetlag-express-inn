@@ -15,7 +15,7 @@
 }
 
 .reservations-heading h1 {
-  font-size: 56px;
+  font-size: 52px;
   top: -8px;
 }
 
@@ -298,6 +298,17 @@ select.form-input {
   text-align: center;
 }
 
+.booking-action-btn {
+  align-items: center;
+  display: inline-flex;
+  gap: 8px;
+  justify-content: center;
+}
+
+.booking-action-btn .material-symbols-outlined {
+  font-size: 20px;
+}
+
 /*--------my reservations---------*/
 .reservations-toolbar {
   align-items: center;
@@ -471,6 +482,26 @@ select.form-input {
   font-weight: 500;
 }
 
+.reservation-card-actions {
+  display: flex;
+  justify-content: flex-start;
+  margin-top: 16px;
+}
+
+.reservation-download-btn {
+  align-items: center;
+  display: inline-flex;
+  font-size: 14px;
+  gap: 8px;
+  justify-content: center;
+  padding: 10px 20px;
+  width: 100%;
+}
+
+.reservation-download-btn .material-symbols-outlined {
+  font-size: 18px;
+}
+
 @media only screen and (min-width: 600px) {
   .form-row {
     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -482,7 +513,12 @@ select.form-input {
 
   .booking-actions {
     flex-direction: row;
+    flex-wrap: wrap;
     justify-content: center;
+  }
+
+  .reservation-download-btn {
+    width: auto;
   }
 }
 
@@ -525,5 +561,167 @@ select.form-input {
 
   .reservation-details {
     grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+/*--------print---------*/
+@page {
+  margin: 1.5cm;
+  size: auto;
+}
+
+@media print {
+  body {
+    background: var(--color-white);
+    color: var(--color-black);
+    font-size: 11pt;
+  }
+
+  header,
+  footer,
+  .legal,
+  .reservations-tabs,
+  .reservations-toolbar,
+  .booking-actions,
+  .reservation-card-actions,
+  .reservations-empty .primary-btn,
+  #reservation-form,
+  #reservation-feedback,
+  .reservations-heading h1 {
+    display: none;
+  }
+
+  .reservations-section {
+    background: transparent;
+    min-height: auto;
+    padding: 0;
+  }
+
+  .container {
+    max-width: 100%;
+    width: 100%;
+  }
+
+  .reservations-heading {
+    border-bottom: 2px solid var(--color-dark);
+    margin-bottom: 18px;
+    padding-bottom: 10px;
+  }
+
+  .reservations-heading h2 {
+    color: var(--color-black);
+    font-size: 20pt;
+    margin: 0 0 6px;
+  }
+
+  .reservations-heading p {
+    color: var(--color-dark);
+    font-size: 10pt;
+  }
+
+  .reservation-layout {
+    display: block;
+  }
+
+  .booking-card,
+  .booking-summary,
+  .email-preview,
+  .reservation-card {
+    background: var(--color-white);
+    border: 1px solid var(--color-border);
+    box-shadow: none;
+    break-inside: avoid;
+    color: var(--color-black);
+    page-break-inside: avoid;
+  }
+
+  .booking-card {
+    padding: 18px;
+  }
+
+  .booking-summary {
+    margin-top: 16px;
+    padding: 18px;
+    position: static;
+  }
+
+  .booking-summary-title,
+  .summary-room-name,
+  .summary-item dd,
+  .booking-card-title,
+  .booking-detail dd,
+  .email-preview-label,
+  .email-preview-body,
+  .reservation-group-title,
+  .reservation-card-room,
+  .reservation-detail dd,
+  .reservation-card-notice strong {
+    color: var(--color-black);
+  }
+
+  .summary-room-description,
+  .summary-item dt,
+  .booking-card-intro,
+  .booking-detail dt,
+  .email-preview-meta,
+  .reservation-card-code,
+  .reservation-detail dt,
+  .reservation-card-notice {
+    color: var(--color-dark);
+  }
+
+  .summary-item,
+  .booking-detail {
+    border-bottom-color: var(--color-border);
+  }
+
+  .booking-detail-list {
+    background: var(--color-white);
+  }
+
+  .booking-confirmation .booking-confirmation-icon {
+    background: var(--color-white);
+  }
+
+  .summary-room img {
+    height: auto;
+    max-height: 160px;
+    max-width: 260px;
+  }
+
+  .reservation-group-title {
+    break-after: avoid;
+    font-size: 14pt;
+    margin: 16px 0 10px;
+    page-break-after: avoid;
+  }
+
+  .reservation-card {
+    flex-direction: row;
+  }
+
+  .reservation-card-image {
+    flex-shrink: 0;
+    height: auto;
+    width: 140px;
+  }
+
+  .reservation-card.is-past .reservation-card-image {
+    filter: none;
+    opacity: 1;
+  }
+
+  .reservation-card-body {
+    padding: 14px 16px;
+  }
+
+  .reservation-details {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+
+  .status-badge.is-confirmed,
+  .status-badge.is-completed {
+    background: var(--color-white);
+    color: var(--color-black);
   }
 }

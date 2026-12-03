@@ -36,6 +36,7 @@
               <span class="material-symbols-outlined" aria-hidden="true">search</span>
             </a>
           </li>
+          <!-- TODO(etapa-2): dinámico -->
           <li id="nav-reserve-item" hidden>
             <a href="reservations.html#nueva-reserva" class="primary-btn">RESERVAR</a>
           </li>
@@ -45,13 +46,18 @@
           <li id="nav-user-item" class="nav-user-menu" hidden>
             <button type="button" id="user-menu-btn" class="user-menu-btn" aria-label="Menú de usuario"
               aria-haspopup="true" aria-expanded="false" aria-controls="user-dropdown">
-              <span class="material-symbols-outlined" aria-hidden="true">account_circle</span>
+              <img id="user-menu-avatar" class="user-menu-avatar" src="" alt="Foto de perfil" hidden>
+              <span id="user-menu-icon" class="material-symbols-outlined" aria-hidden="true">account_circle</span>
             </button>
             <div id="user-dropdown" class="user-dropdown" hidden>
               <div class="user-dropdown-header">
                 <span id="user-dropdown-name" class="user-dropdown-name">Huésped</span>
                 <span id="user-dropdown-email" class="user-dropdown-email"></span>
               </div>
+              <a href="account.html" class="user-dropdown-item">
+                <span class="material-symbols-outlined" aria-hidden="true">person</span>
+                <span>Mi cuenta</span>
+              </a>
               <a href="reservations.html#mis-reservas" class="user-dropdown-item">
                 <span class="material-symbols-outlined" aria-hidden="true">calendar_month</span>
                 <span>Mis reservas</span>
@@ -95,6 +101,7 @@
           aria-labelledby="tab-new-reservation">
           <div class="reservation-layout">
             <div class="booking-card">
+              <!-- TODO(etapa-2): dinámico -->
               <form id="reservation-form" novalidate>
                 <h3 class="booking-card-title">Datos de tu reserva</h3>
                 <p class="booking-card-intro">Completa el formulario y te enviaremos la confirmación al correo de
@@ -201,7 +208,11 @@
                 </div>
 
                 <div class="booking-actions">
-                  <a href="reservations.html#mis-reservas" class="primary-btn">VER MIS RESERVAS</a>
+                  <button type="button" id="download-confirmation-voucher-btn" class="primary-btn booking-action-btn">
+                    <span class="material-symbols-outlined" aria-hidden="true">download</span>
+                    <span>DESCARGAR COMPROBANTE</span>
+                  </button>
+                  <a href="reservations.html#mis-reservas" class="outline-btn">VER MIS RESERVAS</a>
                   <button type="button" id="new-reservation-btn" class="outline-btn">NUEVA RESERVA</button>
                 </div>
               </div>
@@ -247,6 +258,7 @@
           </div>
         </div>
 
+        <!-- TODO(etapa-2): dinámico -->
         <div id="my-reservations-panel" class="reservations-panel" role="tabpanel" aria-labelledby="tab-my-reservations"
           hidden>
           <div class="reservations-toolbar">
@@ -308,6 +320,13 @@
                 <span class="material-symbols-outlined" aria-hidden="true">mail</span>
                 <span>Confirmación enviada a <strong data-field="email"></strong></span>
               </p>
+
+              <div class="reservation-card-actions">
+                <button type="button" class="outline-btn reservation-download-btn" data-action="download-voucher">
+                  <span class="material-symbols-outlined" aria-hidden="true">download</span>
+                  <span>Descargar comprobante</span>
+                </button>
+              </div>
             </div>
           </article>
         </template>
@@ -357,7 +376,7 @@
         <p>Estamos disponibles las 24 horas para ayudarte con tu reserva o cualquier consulta.</p>
         <div class="contact-item">
           <span class="material-symbols-outlined" aria-hidden="true">location_on</span>
-          <span>Av. Aeropuerto 1201, Zona Hotelera, Mérida, Yucatán.</span>
+          <span>C. 15 410, Paseos de Chenkú, 97219 Mérida, Yucatán.</span>
         </div>
         <div class="contact-item">
           <span class="material-symbols-outlined" aria-hidden="true">call</span>
@@ -376,6 +395,7 @@
   </div>
 
   <script src="assets/js/main.js" defer></script>
+  <script src="assets/js/rooms-data.js" defer></script>
   <script src="assets/js/booking.js" defer></script>
 </body>
 
