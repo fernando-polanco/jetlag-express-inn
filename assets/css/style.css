@@ -48,6 +48,7 @@
   background: var(--color-primary);
   color: var(--color-white);
   display: inline-block;
+  font-family: var(--font-body);
   font-weight: bold;
   line-height: normal;
   padding: 15px 40px;
@@ -387,7 +388,35 @@ footer .contact-item .material-symbols-outlined {
   padding: 15px 0;
 }
 
-@media only screen and (max-width: 768px) {
+@media only screen and (min-width: 1100px) and (max-width: 1365px) {
+  header .logo-text {
+    font-size: 19px;
+  }
+
+  header ul li a {
+    font-size: 14px;
+    margin: 0 5px;
+  }
+
+  header ul li a.primary-btn {
+    padding: 13px 20px;
+  }
+
+  header .nav-icon-link {
+    margin: 0 6px;
+  }
+
+  header .nav-auth-btn {
+    padding: 11px 14px;
+  }
+
+  header .user-menu-btn {
+    margin: 0;
+    padding: 6px;
+  }
+}
+
+@media only screen and (max-width: 1099px) {
   header ul {
     background: var(--color-mobile-nav);
     height: 100vh;
@@ -403,7 +432,8 @@ footer .contact-item .material-symbols-outlined {
   }
 
   header ul.is-open {
-    max-height: 100vh;
+    max-height: 90vh;
+    overflow-y: auto;
   }
 
   header ul li {
@@ -442,6 +472,12 @@ footer .contact-item .material-symbols-outlined {
   header .menu-toggle .material-symbols-outlined {
     font-size: 28px;
   }
+}
+
+@media only screen and (max-width: 768px) {
+  .heading h1 {
+    font-size: 56px;
+  }
 
   .left,
   .right {
@@ -453,6 +489,10 @@ footer .contact-item .material-symbols-outlined {
   }
 
   footer .grid {
-    grid-template-columns: repeat(1, 1fr);
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  footer .contact-item {
+    overflow-wrap: anywhere;
   }
 }

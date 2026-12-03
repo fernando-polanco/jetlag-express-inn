@@ -146,6 +146,10 @@
   margin-top: 30px;
 }
 
+.about img {
+  max-width: 100%;
+}
+
 .about p {
   font-size: 15px;
 }
@@ -537,6 +541,49 @@
     width: 100%;
   }
 
+  .home .text {
+    right: 5%;
+    top: 20%;
+  }
+
+  .home .text h1 {
+    font-size: 34px;
+  }
+
+  .home p {
+    font-size: 14px;
+    margin: 12px 0;
+  }
+
+  .home .flex {
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+
+  .home .flex a {
+    font-size: 13px;
+    margin-right: 0;
+    padding: 10px 18px;
+  }
+
+  .home .carousel-nav .carousel-prev,
+  .home .carousel-nav .carousel-next {
+    top: 75%;
+  }
+
+  .about .heading h1 {
+    font-size: min(11vw, 56px);
+  }
+
+  .services .grid2 {
+    gap: 16px;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .services .box {
+    padding: 8px;
+  }
+
   .book h1 {
     margin-bottom: 20px;
   }
@@ -553,26 +600,33 @@
     padding-top: 4px;
   }
 
+  .counter {
+    height: auto;
+  }
+
   .counter .grid {
     grid-template-columns: repeat(2, 1fr);
+    padding: 40px 0;
   }
 
-  .rooms-carousel .carousel-nav .carousel-prev {
-    left: 80%;
-  }
-
+  .rooms-carousel .carousel-nav .carousel-prev,
   .gallery-carousel .carousel-nav .carousel-prev {
-    left: 75%;
+    left: 0;
+  }
+
+  .rooms-carousel .carousel-nav .carousel-next,
+  .gallery-carousel .carousel-nav .carousel-next {
+    right: 0;
   }
 
   .rooms-carousel .carousel-nav .carousel-prev,
   .rooms-carousel .carousel-nav .carousel-next {
-    top: -30%;
+    top: 100px;
   }
 
   .gallery-carousel .carousel-nav .carousel-prev,
   .gallery-carousel .carousel-nav .carousel-next {
-    top: -80%;
+    top: 40%;
   }
 
   .services .flex_space {
@@ -593,6 +647,7 @@
   }
 
   .news .left {
+    grid-template-columns: minmax(0, 1fr);
     padding: 30px 0;
     width: 100%;
   }
@@ -625,5 +680,6 @@
 
   .newsletter input:nth-last-child(1) {
     margin: 0;
+    width: 100%;
   }
 }

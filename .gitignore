@@ -3,3 +3,7 @@
 Thumbs.db
 
 AGENTS.md
+
+# Secretos (Etapa 2)
+config/database.php
+.env
