@@ -1,0 +1,148 @@
+.auth-section {
+  background: var(--color-surface-subtle);
+  min-height: 75vh;
+  padding: 56px 20px;
+}
+
+.auth-card {
+  background: var(--color-white);
+  border: 1px solid var(--color-border);
+  border-radius: 8px;
+  box-shadow: 0 10px 30px rgba(40, 40, 52, 0.08);
+  margin: 0 auto;
+  max-width: 460px;
+  padding: 32px;
+}
+
+.auth-header {
+  margin-bottom: 24px;
+  text-align: center;
+}
+
+.auth-header h1 {
+  color: var(--color-dark);
+  font-size: 32px;
+  margin-bottom: 8px;
+}
+
+.auth-header p {
+  color: var(--color-text-secondary);
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+.auth-tabs {
+  border-bottom: 2px solid var(--color-border);
+  display: flex;
+  gap: 8px;
+  margin-bottom: 24px;
+}
+
+.auth-tab {
+  border-bottom: 3px solid transparent;
+  color: var(--color-text-secondary);
+  flex: 1;
+  font-family: var(--font-body);
+  font-size: 15px;
+  font-weight: 600;
+  margin-bottom: -2px;
+  padding: 12px 8px;
+  text-align: center;
+}
+
+.auth-tab.is-active {
+  border-bottom-color: var(--color-primary);
+  color: var(--color-dark);
+}
+
+.auth-form[hidden] {
+  display: none;
+}
+
+.form-group {
+  margin-bottom: 18px;
+}
+
+.form-group label {
+  color: var(--color-dark);
+  display: block;
+  font-size: 14px;
+  font-weight: 500;
+  margin-bottom: 6px;
+}
+
+.form-input {
+  background: var(--color-white);
+  border: 1px solid var(--color-border);
+  border-radius: 4px;
+  color: var(--color-dark);
+  font-family: var(--font-body);
+  font-size: 14px;
+  padding: 12px 14px;
+  transition: border-color 0.2s;
+  width: 100%;
+}
+
+.form-input:focus {
+  border-color: var(--color-primary);
+}
+
+.form-input.is-invalid {
+  border-color: var(--color-status-error);
+}
+
+.field-error {
+  color: var(--color-status-error);
+  display: block;
+  font-size: 12px;
+  margin-top: 5px;
+  min-height: 18px;
+}
+
+.form-feedback {
+  border-radius: 4px;
+  font-size: 14px;
+  margin-bottom: 18px;
+  padding: 12px 14px;
+}
+
+.form-feedback[hidden] {
+  display: none;
+}
+
+.form-feedback.is-error {
+  background: var(--color-status-error-bg);
+  border: 1px solid var(--color-status-error);
+  color: var(--color-status-error);
+}
+
+.form-feedback.is-success {
+  background: var(--color-status-success-bg);
+  border: 1px solid var(--color-status-success);
+  color: var(--color-status-success);
+}
+
+.auth-submit-btn {
+  border: none;
+  border-radius: 4px;
+  cursor: pointer;
+  font-family: var(--font-body);
+  font-size: 15px;
+  letter-spacing: 0.4px;
+  text-align: center;
+  width: 100%;
+}
+
+.auth-submit-btn:hover {
+  opacity: 0.92;
+}
+
+@media only screen and (max-width: 768px) {
+  .auth-section {
+    padding: 32px 16px;
+  }
+
+  .auth-card {
+    padding: 24px 20px;
+  }
+}

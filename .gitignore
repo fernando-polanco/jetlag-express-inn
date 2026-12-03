@@ -1,0 +1,20 @@
+# Sistema operativo
+.DS_Store
+Thumbs.db
+
+AGENTS.md
+
+# Secretos y configuración local (Etapa 2)
+config/database.php
+config/app.local.php
+.env
+*.log
+*.sql.bak
+*.local.sql
+database/backups/
+
+# Imágenes cargadas desde el panel de administración
+assets/images/rooms/room-????????????????.*
+
+# Avatares cargados por los usuarios
+assets/uploads/avatars/avatar-????????????????.*
