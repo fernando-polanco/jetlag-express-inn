@@ -1,182 +1,33 @@
 'use strict';
 
-const RESERVATIONS_STORAGE_KEY = 'jetlag_reservations';
-const MS_PER_DAY = 86400000;
-const MAX_NIGHTS = 30;
 const RESERVATION_CODE_PREFIX = 'JEX';
 const RESERVATION_CODE_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 const RESERVATION_CODE_LENGTH = 6;
-const ROOM_IMAGE_PATH = 'assets/images/rooms/';
 const LOGIN_PAGE_URL = 'login.html';
 const BOOKING_EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-const ISO_DATE_PATTERN = /^(\d{4})-(\d{2})-(\d{2})$/;
 const TAB_HASHES = {form: '#nueva-reserva', history: '#mis-reservas'};
 const STATUS_LABELS = {confirmed: 'Confirmada', completed: 'Finalizada'};
-const WEEKDAYS_SHORT = ['dom', 'lun', 'mar', 'mié', 'jue', 'vie', 'sáb'];
-const MONTHS_SHORT = [
-  'ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov',
-  'dic',
-];
 
-
-const ROOMS = [
-  {
-    id: 'estandar',
-    name: 'Habitación Estándar',
-    image: 'room-1.png',
-    capacity: 2,
-    description: 'Cama matrimonial, escritorio funcional y aislamiento '
-        + 'acústico ideal para escalas cortas.',
-  },
-  {
-    id: 'estudio-express',
-    name: 'Estudio Express',
-    image: 'room-2.png',
-    capacity: 2,
-    description: 'Espacio compacto con cafetera, Wi-Fi de alta velocidad y '
-        + 'check-in prioritario.',
-  },
-  {
-    id: 'doble-ejecutiva',
-    name: 'Doble Ejecutiva',
-    image: 'room-3.png',
-    capacity: 4,
-    description: 'Dos camas queen, zona de trabajo ergonómica y desayuno '
-        + 'continental incluido.',
-  },
-  {
-    id: 'suite-junior',
-    name: 'Suite Junior',
-    image: 'room-4.png',
-    capacity: 3,
-    description: 'Sala de estar independiente, cama king size y ventanales '
-        + 'con cortinas blackout.',
-  },
-  {
-    id: 'deluxe-vista',
-    name: 'Deluxe con Vista',
-    image: 'room-5.png',
-    capacity: 3,
-    description: 'Vista panorámica a los jardines, minibar de cortesía y '
-        + 'amenidades premium.',
-  },
-  {
-    id: 'suite-familiar',
-    name: 'Suite Familiar',
-    image: 'room-6.png',
-    capacity: 6,
-    description: 'Amplia distribución con dos recámaras conectadas para '
-        + 'viajar cómodamente en grupo.',
-  },
-  {
-    id: 'suite-panoramica',
-    name: 'Suite Panorámica',
-    image: 'room-7.png',
-    capacity: 4,
-    description: 'Terraza privada, tina de hidromasaje y acceso directo al '
-        + 'área de spa.',
-  },
-  {
-    id: 'suite-presidencial',
-    name: 'Suite Presidencial',
-    image: 'room-8.png',
-    capacity: 4,
-    description: 'Nuestra máxima experiencia de lujo con comedor privado y '
-        + 'servicio personalizado 24/7.',
-  },
-];
-
-
-function getRoomById(roomId) {
-  return ROOMS.find((room) => room.id === roomId) || null;
-}
-
-
-function padTwoDigits(value) {
-  return String(value).padStart(2, '0');
-}
-
-
-function toIsoDate(date) {
-  return `${date.getFullYear()}-${padTwoDigits(date.getMonth() + 1)}`
-    + `-${padTwoDigits(date.getDate())}`;
-}
-
-
-function parseIsoDate(value) {
-  const match = ISO_DATE_PATTERN.exec(value || '');
-  if (!match) {
-    return null;
-  }
-  const date = new Date(Number(match[1]), Number(match[2]) - 1,
-      Number(match[3]));
-  return toIsoDate(date) === value ? date : null;
-}
-
-function getTodayIso() {
-  return toIsoDate(new Date());
-}
-
-
-function addDaysToIso(isoDate, days) {
-  const date = parseIsoDate(isoDate);
-  date.setDate(date.getDate() + days);
-  return toIsoDate(date);
-}
-
-
-function countNights(checkIn, checkOut) {
-  const start = parseIsoDate(checkIn);
-  const end = parseIsoDate(checkOut);
-  if (!start || !end) {
-    return 0;
-  }
-  return Math.round((end.getTime() - start.getTime()) / MS_PER_DAY);
-}
-
-
-function formatDisplayDate(isoDate) {
-  const date = parseIsoDate(isoDate);
-  if (!date) {
-    return '—';
-  }
-  return `${WEEKDAYS_SHORT[date.getDay()]}, ${date.getDate()} `
-    + `${MONTHS_SHORT[date.getMonth()]} ${date.getFullYear()}`;
-}
-
-
-function formatCount(count, singular, plural) {
-  return `${count} ${count === 1 ? singular : plural}`;
-}
-
-
-function formatGuests(adults, children) {
-  const adultsText = formatCount(adults, 'adulto', 'adultos');
-  if (children > 0) {
-    return `${adultsText}, ${formatCount(children, 'niño', 'niños')}`;
-  }
-  return adultsText;
-}
-
-
-function getStoredReservations() {
-  const raw = window.localStorage.getItem(RESERVATIONS_STORAGE_KEY);
-  if (!raw) {
-    return [];
-  }
-  try {
-    const parsed = JSON.parse(raw);
-    return Array.isArray(parsed) ? parsed : [];
-  } catch (error) {
-    return [];
-  }
-}
-
-
-function saveStoredReservations(reservations) {
-  window.localStorage.setItem(
-      RESERVATIONS_STORAGE_KEY, JSON.stringify(reservations));
-}
+const {
+  MAX_NIGHTS,
+  ROOM_IMAGE_PATH,
+  addDaysToIso,
+  countNights,
+  formatCount,
+  formatDisplayDate,
+  formatGuests,
+  getRoomById,
+  getStoredReservations,
+  getTodayIso,
+  isRoomAvailable,
+  parseIsoDate,
+  saveStoredReservations,
+  validateCapacity,
+  validateCheckIn,
+  validateCheckOut,
+  validateGuestCount,
+  validateRoom,
+} = window.JetlagRooms;
 
 
 function getUserReservations(ownerEmail) {
@@ -199,82 +50,8 @@ function generateReservationCode(existing) {
 }
 
 
-function isRoomAvailable(roomId, checkIn, checkOut) {
-  return !getStoredReservations().some((reservation) =>
-    reservation.roomId === roomId
-      && reservation.checkIn < checkOut
-      && checkIn < reservation.checkOut);
-}
-
-
 function getReservationStatus(reservation) {
   return reservation.checkOut < getTodayIso() ? 'completed' : 'confirmed';
-}
-
-
-function validateRoom(roomId) {
-  if (!roomId) {
-    return 'Selecciona una habitación.';
-  }
-  if (!getRoomById(roomId)) {
-    return 'La habitación seleccionada no es válida.';
-  }
-  return '';
-}
-
-
-function validateCheckIn(checkIn) {
-  if (!checkIn) {
-    return 'Selecciona la fecha de llegada.';
-  }
-  if (!parseIsoDate(checkIn)) {
-    return 'La fecha de llegada no es válida.';
-  }
-  if (checkIn < getTodayIso()) {
-    return 'La fecha de llegada no puede ser anterior a hoy.';
-  }
-  return '';
-}
-
-function validateCheckOut(checkIn, checkOut) {
-  if (!checkOut) {
-    return 'Selecciona la fecha de salida.';
-  }
-  if (!parseIsoDate(checkOut)) {
-    return 'La fecha de salida no es válida.';
-  }
-  if (!parseIsoDate(checkIn)) {
-    return '';
-  }
-  if (checkOut <= checkIn) {
-    return 'La salida debe ser posterior a la llegada.';
-  }
-  if (countNights(checkIn, checkOut) > MAX_NIGHTS) {
-    return `La estancia máxima es de ${MAX_NIGHTS} noches.`;
-  }
-  return '';
-}
-
-
-function validateGuestCount(value, min, emptyMessage, invalidMessage) {
-  if (value.trim() === '') {
-    return min > 0 ? emptyMessage : '';
-  }
-  const parsed = Number(value);
-  if (!Number.isInteger(parsed) || parsed < min) {
-    return invalidMessage;
-  }
-  return '';
-}
-
-
-function validateCapacity(roomId, adults, children) {
-  const room = getRoomById(roomId);
-  if (room && adults + children > room.capacity) {
-    return `La ${room.name} admite máximo `
-      + `${formatCount(room.capacity, 'huésped', 'huéspedes')}.`;
-  }
-  return '';
 }
 
 
@@ -505,18 +282,20 @@ function initReservationForm(session) {
     const checkOut = params.get('checkout') || '';
     if (parseIsoDate(checkIn) && checkIn >= today) {
       checkInInput.value = checkIn;
-      if (parseIsoDate(checkOut) && checkOut > checkIn) {
+      if (parseIsoDate(checkOut) && checkOut > checkIn
+          && countNights(checkIn, checkOut) <= MAX_NIGHTS) {
         checkOutInput.value = checkOut;
       }
     }
 
     const adults = params.get('adults');
-    if (adults && Number.isInteger(Number(adults)) && Number(adults) >= 1) {
+    if (adults !== null && adults.trim() !== ''
+        && Number.isInteger(Number(adults)) && Number(adults) >= 1) {
       adultsInput.value = String(Number(adults));
     }
     const children = params.get('children');
-    if (children && Number.isInteger(Number(children))
-        && Number(children) >= 0) {
+    if (children !== null && children.trim() !== ''
+        && Number.isInteger(Number(children)) && Number(children) >= 0) {
       childrenInput.value = String(Number(children));
     }
   }

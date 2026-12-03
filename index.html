@@ -135,12 +135,33 @@
           <h1><span>Reserva </span> tus Habitaciones</h1>
         </div>
         <div class="form">
-          <form class="grid" id="quick-book-form">
-            <input type="date" aria-label="Fecha de llegada" placeholder="Llegada" required>
-            <input type="date" aria-label="Fecha de salida" placeholder="Salida" required>
-            <input type="number" min="1" aria-label="Adultos" placeholder="Adultos" required>
-            <input type="number" min="0" aria-label="Niños" placeholder="Niños">
-            <input type="submit" value="CONSULTAR DISPONIBILIDAD">
+          <div id="quick-book-feedback" class="quick-book-feedback" role="alert" aria-live="polite" hidden></div>
+          <form class="grid" id="quick-book-form" novalidate>
+            <div class="quick-book-field">
+              <label for="quick-check-in">Llegada</label>
+              <input type="date" id="quick-check-in" name="checkin" required>
+              <span id="quick-check-in-error" class="quick-book-error" aria-live="polite"></span>
+            </div>
+            <div class="quick-book-field">
+              <label for="quick-check-out">Salida</label>
+              <input type="date" id="quick-check-out" name="checkout" required>
+              <span id="quick-check-out-error" class="quick-book-error" aria-live="polite"></span>
+            </div>
+            <div class="quick-book-field">
+              <label for="quick-adults">Adultos</label>
+              <input type="number" id="quick-adults" name="adults" min="1" step="1" inputmode="numeric"
+                placeholder="Ej. 2" required>
+              <span id="quick-adults-error" class="quick-book-error" aria-live="polite"></span>
+            </div>
+            <div class="quick-book-field">
+              <label for="quick-children">Niños</label>
+              <input type="number" id="quick-children" name="children" min="0" step="1" inputmode="numeric"
+                placeholder="Ej. 0">
+              <span id="quick-children-error" class="quick-book-error" aria-live="polite"></span>
+            </div>
+            <div class="quick-book-submit">
+              <button type="submit" class="primary-btn quick-book-btn">CONSULTAR DISPONIBILIDAD</button>
+            </div>
           </form>
         </div>
       </div>
@@ -719,6 +740,8 @@
   </div>
 
   <script src="assets/js/main.js" defer></script>
+  <script src="assets/js/rooms-data.js" defer></script>
+  <script src="assets/js/quick-book.js" defer></script>
 </body>
 
 </html>

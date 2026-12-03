@@ -11,7 +11,7 @@ Este documento da seguimiento al cumplimiento de los requisitos técnicos del pr
   - **Pendiente (Etapa 2):** Sesiones del lado del servidor con PHP (`$_SESSION`) e `includes/auth_guard.php`.
 
 - [ ] **Protección contra ataques básicos**
-  - **Avance actual:** Validación de entradas en frontend en `assets/js/auth.js` y `assets/js/booking.js`, y prevención de inyección de HTML al renderizar datos mediante `textContent` en `assets/js/booking.js`.
+  - **Avance actual:** Validación de entradas en frontend en `assets/js/auth.js`, `assets/js/rooms-data.js`, `assets/js/quick-book.js`, `assets/js/availability.js` y `assets/js/booking.js`; validación estricta de redirección interna (`getPostLoginRedirectUrl` en `assets/js/auth.js`); y prevención de inyección de HTML al renderizar datos mediante `textContent` en `assets/js/availability.js` y `assets/js/booking.js`.
   - **Pendiente (Etapa 2):** Sentencias preparadas con PDO, `password_hash()` / `password_verify()`, escapado `htmlspecialchars()`, tokens CSRF y validación estricta en endpoints PHP (`src/`, `actions/`).
 
 - [ ] **Administrar un catálogo de una base de datos (incluir búsqueda), con un campo vinculado a otro catálogo de la misma base de datos**
@@ -28,15 +28,15 @@ Este documento da seguimiento al cumplimiento de los requisitos técnicos del pr
   - **Pendiente:** Integrar la carga de archivos en `dev` e implementar la funcionalidad de descarga de archivos (por ejemplo, comprobante de reserva).
 
 - [x] **Estructura y claridad en el código**
-  - **Componente:** Separación modular de vistas (`index.html`, `login.html`, `reservations.html`), estilos (`assets/css/variables.css`, `reset.css`, `style.css`, `home.css`, `auth.css`, `reservations.css`) y lógica (`assets/js/main.js`, `auth.js`, `booking.js`), siguiendo las convenciones de `AGENTS.md` (Google HTML/CSS/JS Style Guides y JSDoc).
+  - **Componente:** Separación modular de vistas (`index.html`, `availability.html`, `login.html`, `reservations.html`), estilos (`assets/css/variables.css`, `reset.css`, `style.css`, `home.css`, `availability.css`, `auth.css`, `reservations.css`) y lógica (`assets/js/main.js`, `rooms-data.js`, `quick-book.js`, `availability.js`, `auth.js`, `booking.js`), siguiendo las convenciones de `AGENTS.md` (Google HTML/CSS/JS Style Guides y JSDoc).
 
 - [ ] **Usar AJAX + JSON con un servicio Web**
   - **Pendiente (Etapa 2):** Peticiones asíncronas (`fetch`) consumiendo y enviando JSON hacia endpoints PHP en `actions/`.
 
 - [x] **Uso de JavaScript para validación y generación dinámica de contenido**
   - **Componente:**
-    - Validación: `assets/js/auth.js` (`validateName`, `validateEmail`, `validatePassword`, `validateConfirmPassword`) y `assets/js/booking.js` (validación de fechas, noches máximas, capacidad de habitación y correo).
-    - Generación dinámica: `assets/js/booking.js` (`renderReservationsHistory` usando `<template id="reservation-card-template">`), `assets/js/main.js` (carruseles dinámicos, puntos de paginación y menú de usuario).
+    - Validación: `assets/js/auth.js` (`validateName`, `validateEmail`, `validatePassword`, `validateConfirmPassword`), `assets/js/rooms-data.js` (`validateRoom`, `validateCheckIn`, `validateCheckOut`, `validateGuestCount`, `validateCapacity`), `assets/js/quick-book.js` (buscador `#quick-book-form`), `assets/js/availability.js` (parámetros URL en `availability.html`) y `assets/js/booking.js` (formulario `#reservation-form`).
+    - Generación dinámica: `assets/js/availability.js` (tarjetas y estados en `availability.html` usando `<template id="availability-card-template">`), `assets/js/booking.js` (`renderReservations` usando `<template id="reservation-card-template">`), `assets/js/main.js` (carruseles dinámicos, puntos de paginación y menú de usuario).
 
 - [ ] **Diseño de interfaz con media-query-print**
   - **Pendiente:** Agregar reglas `@media print` en las hojas de estilo (`assets/css/`) para optimizar la impresión de vistas (como el comprobante o historial de reservas).
