@@ -171,10 +171,11 @@ En Windows XAMPP las DLLs viven en `C:\xampp\php\ext\` (`php_pdo_mysql.dll`, `ph
   ```powershell
   icacls C:\xampp\htdocs\daw\jetlag-express-inn\config\database.php
   icacls C:\xampp\htdocs\daw\jetlag-express-inn\assets\images\rooms
+  icacls C:\xampp\htdocs\daw\jetlag-express-inn\assets\uploads\avatars
   ```
 - **Permisos recomendados:**
   - Código y configuración (`config/`, `src/`, `includes/`, `database/`): solo lectura para el usuario de Apache; escritura únicamente para el desarrollador.
-  - Directorio de carga (`assets/images/rooms/`): lectura y escritura exclusivamente para el usuario que ejecuta Apache.
+  - Directorios de carga (`assets/images/rooms/` y `assets/uploads/avatars/`): lectura y escritura exclusivamente para el usuario que ejecuta Apache.
 
 ### D.2 Linux
 
@@ -199,8 +200,9 @@ En Windows XAMPP las DLLs viven en `C:\xampp\php\ext\` (`php_pdo_mysql.dll`, `ph
    sudo find /opt/lampp/htdocs/jetlag-express-inn -type d -exec chmod 750 {} +
    sudo find /opt/lampp/htdocs/jetlag-express-inn -type f -exec chmod 640 {} +
 
-   # Solo el directorio de imágenes subidas requiere escritura para Apache
+   # Solo los directorios de imágenes subidas requieren escritura para Apache
    sudo chmod 770 /opt/lampp/htdocs/jetlag-express-inn/assets/images/rooms
+   sudo chmod 770 /opt/lampp/htdocs/jetlag-express-inn/assets/uploads/avatars
 
    # Restringir aún más config/database.php
    sudo chmod 640 /opt/lampp/htdocs/jetlag-express-inn/config/database.php
@@ -489,5 +491,5 @@ XAMPP para Linux no incluye `sendmail.exe`, por lo que `mail()` invoca el binari
 | **Error 404 Not Found** | `BASE_URL` incorrecto o archivo inexistente. | Revisa si `config/app.local.php` o `APP_BASE_URL` fuerzan una ruta distinta a la carpeta real en `htdocs`. |
 | **Error 500 Internal Server Error** | Error de sintaxis en `.htaccess`, módulo Apache faltante o excepción PHP no capturada. | Consulta `error.log` de Apache y `php_error_log`. |
 | **Sesiones no persisten** | `session.save_path` sin permisos de escritura o ruta de cookie (`BASE_URL`) errónea. | Verifica `php -i \| grep session.save_path` y comprueba en DevTools que la cookie `jetlag_sid` tenga el `Path` correcto. |
-| **No se pueden subir imágenes** | Falta `fileinfo`, directorio `assets/images/rooms/` sin escritura o archivo > 2 MB. | Revisa permisos del directorio (sección D) y `upload_max_filesize` / `post_max_size` en `php.ini`. |
+| **No se pueden subir imágenes** | Falta `fileinfo`, directorio `assets/images/rooms/` o `assets/uploads/avatars/` sin escritura o archivo > 2 MB. | Revisa permisos del directorio (sección D) y `upload_max_filesize` / `post_max_size` en `php.ini`. |
 | **Correos no llegan** | `sendmail.ini` / `php.ini` sin SMTP válido o bloqueado por el proveedor. | Revisa `C:\xampp\sendmail\error.log` (Windows) o `/var/log/mail.log` (Linux). |
