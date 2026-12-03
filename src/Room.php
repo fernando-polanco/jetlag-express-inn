@@ -95,6 +95,23 @@ final class Room
     }
 
     /**
+     * Obtiene las habitaciones activas con tipo de habitación activo para el catálogo público.
+     *
+     * @return array<int, array<string, mixed>>
+     */
+    public static function publicCatalog(): array
+    {
+        return Database::connection()->query(
+            'SELECT id, slug, name, room_type_id, room_type_name,
+                    capacity, description, image_path
+             FROM v_rooms_catalog
+             WHERE is_active = 1
+               AND room_type_active = 1
+             ORDER BY id ASC'
+        )->fetchAll();
+    }
+
+    /**
      * Crea una habitación generando un slug único (reintenta una vez ante colisión).
      */
     public static function create(array $data, ?string $imagePath): int
