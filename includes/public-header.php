@@ -51,7 +51,7 @@ $hasAvatar = $avatarPath !== '';
             </a>
           </li>
           <li id="nav-reserve-item"<?= $isGuestLoggedIn ? '' : ' hidden' ?>>
-            <a href="<?= e(url('reservations.html#nueva-reserva')) ?>" class="primary-btn">RESERVAR</a>
+            <a href="<?= e(url('reservations.php#nueva-reserva')) ?>" class="primary-btn">RESERVAR</a>
           </li>
           <li id="nav-auth-item"<?= $isGuestLoggedIn ? ' hidden' : '' ?>>
             <a href="<?= e(url('login.php')) ?>" class="nav-auth-btn">INICIAR SESIÓN</a>
@@ -73,7 +73,7 @@ $hasAvatar = $avatarPath !== '';
                 <span class="material-symbols-outlined" aria-hidden="true">person</span>
                 <span>Mi cuenta</span>
               </a>
-              <a href="<?= e(url('reservations.html#mis-reservas')) ?>" class="user-dropdown-item">
+              <a href="<?= e(url('reservations.php#mis-reservas')) ?>" class="user-dropdown-item">
                 <span class="material-symbols-outlined" aria-hidden="true">calendar_month</span>
                 <span>Mis reservas</span>
               </a>

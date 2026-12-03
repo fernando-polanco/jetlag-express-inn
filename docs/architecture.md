@@ -4,8 +4,8 @@
 
 **Jetlag Express Inn** es una aplicación web para la gestión de reservas hoteleras cerca del aeropuerto (sin pagos en línea). Actualmente se encuentra en **Etapa 2 (en desarrollo)**:
 
-- **Backend implementado (Fase 0 + Panel Admin + Autenticación + Disponibilidad Pública):** PHP 8.x nativo (PSR-12) + MySQL/MariaDB mediante PDO, seguridad centralizada, guardia de rutas (`includes/auth_guard.php`), autenticación de huéspedes (`login.php`, `actions/auth-*`), catálogo público (`index.php`), buscador de disponibilidad (`availability.php`, `actions/availability-search.php`), carga de imágenes, exportación CSV y gestión de catálogo/reservas en `/admin/`.
-- **Frontend público (Etapa 1 en migración):** `index.php`, `availability.php` y `login.php` ya operan con PHP y MySQL; las vistas `reservations.html` y `account.html` conservan el prototipo estático mientras se migran gradualmente a PHP en las siguientes fases.
+- **Backend implementado (Fase 0 + Panel Admin + Autenticación + Disponibilidad + Reservas de Huéspedes):** PHP 8.x nativo (PSR-12) + MySQL/MariaDB mediante PDO, seguridad centralizada, guardia de rutas (`includes/auth_guard.php`), autenticación de huéspedes (`login.php`, `actions/auth-*`), catálogo público (`index.php`), buscador de disponibilidad (`availability.php`, `actions/availability-search.php`), flujo completo de reservas (`reservations.php`, `actions/reservation-*`), carga de imágenes, exportación CSV y gestión de catálogo/reservas en `/admin/`.
+- **Frontend público (Etapa 1 en migración):** `index.php`, `availability.php`, `login.php` y `reservations.php` ya operan con PHP y MySQL; `account.html` conserva el prototipo estático mientras se migra a PHP.
 
 ---
 
@@ -53,7 +53,8 @@ jetlag-express-inn/
 ├── index.php                # Página principal con catálogo real y buscador rápido
 ├── availability.php         # Vista independiente de resultados de disponibilidad
 ├── login.php                # Acceso y registro de huéspedes (migrado a PHP)
-└── *.html                   # Vistas públicas restantes de Etapa 1 (reservations.html, account.html)
+├── reservations.php         # Creación, historial, cancelación y comprobantes (migrado a PHP)
+└── account.html             # Vista pública restante de Etapa 1
 ```
 
 ---
@@ -101,5 +102,12 @@ flowchart TD
 - **Endpoint JSON (`actions/availability-search.php`):** Acepta `GET` con `checkin`, `checkout`, `adults` y `children` (opcional, `0` por defecto). Valida en servidor formato ISO (`Y-m-d`), llegada `>= hoy`, salida `> llegada`, máximo `30` noches, adultos `1..10`, niños `0..10` y total de huéspedes `1..10`; invoca `Room::availableRooms()` (`sp_available_rooms`) y responde JSON sin caché (`Cache-Control: no-store`, `Pragma: no-cache`) con HTTP `200` (resultados o vacío), `405` (método no permitido), `422` (parámetros inválidos) o `500` (error genérico sin exponer SQL, trazas ni credenciales).
 - **Resultados y navegación (`availability.php` + `assets/js/availability.js`):** Gestiona estados de carga, parámetros faltantes, inválidos (`422`), error de red/servidor (`500`), sin resultados (`count = 0`) y tarjetas disponibles. Si el huésped tiene sesión PHP activa (`data-authenticated="1"`), enlaza al flujo de reserva con `room=<slug>` y criterios; si no tiene sesión, redirige a `login.php?redirect=...` preservando la ruta interna segura (`Security::safeGuestRedirect()`).
 
-### 4.4 Sitio Público Restante (Etapa 1, pendiente de migración)
-- `reservations.html` y `account.html` conservan el prototipo con JS Vanilla hasta la Fase 3 de Etapa 2.
+### 4.4 Flujo de Reservas de Huéspedes (Implementado)
+- **Vista protegida (`reservations.php`):** Exige sesión de huésped activa mediante `AuthGuard::requireGuest()`, pobla el selector de habitaciones activas con `Room::publicCatalog()`, prellena el correo del titular y protege el formulario con `Security::csrfField()`.
+- **Creación atómica (`actions/reservation-create.php`):** Valida POST + CSRF + huésped activo, obtiene `user_id` exclusivamente de la sesión PHP y valida `room_id`, fechas, estancia máxima (30 noches), huéspedes (`1..10`) y correo. Invoca `Reservation::create()` → `sp_create_reservation()`, que bloquea la habitación (`FOR UPDATE`), verifica disponibilidad (`fn_room_is_available`) y genera código único `JEX-XXXXXX`.
+- **Consulta e historial (`actions/reservation-list.php`):** Exige sesión de huésped, consulta `Reservation::listByUser()` filtrado por `user_id` y devuelve estado (`confirmed`, `completed`, `cancelled`), fecha de registro y bandera `can_cancel`.
+- **Cancelación segura (`actions/reservation-cancel.php`):** Valida POST + CSRF + huésped activo y ejecuta `Reservation::cancel($code, $userId)` → `sp_cancel_reservation()`, verificando propiedad (`user_id`), estado `confirmed` y `check_in > CURDATE()`, liberando disponibilidad y registrando auditoría en `reservation_audit_log`.
+- **Comprobantes reales (`actions/reservation-voucher.php`):** Verifica sesión de huésped y propiedad mediante `Reservation::findOwnedByCode($code, $userId)` antes de generar y descargar el comprobante HTML5 imprimible desde MySQL (retorna `404` ante códigos ajenos o inexistentes).
+
+### 4.5 Sitio Público Restante (Etapa 1, pendiente de migración)
+- `account.html` conserva el prototipo con JS Vanilla hasta la Fase 4 de Etapa 2.

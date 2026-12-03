@@ -147,7 +147,7 @@ require __DIR__ . '/includes/public-header.php';
                 </li>
               </ul>
               <div class="availability-card-actions">
-                <a href="<?= e(url('reservations.html')) ?>" class="primary-btn availability-book-btn"
+                <a href="<?= e(url('reservations.php')) ?>" class="primary-btn availability-book-btn"
                   data-field="book-link">RESERVAR AHORA</a>
               </div>
             </div>

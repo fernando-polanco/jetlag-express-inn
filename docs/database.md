@@ -121,7 +121,9 @@ erDiagram
 
 ## 6. Concurrencia, Zona Horaria y Migraciones
 
-- **Concurrencia:** `sp_create_reservation` bloquea la habitación (`FOR UPDATE`) antes de evaluar `fn_room_is_available`, serializando peticiones simultáneas sobre una misma habitación. No debe invocarse dentro de una transacción ya abierta en PHP.
+- **Concurrencia:** `sp_create_reservation` inicia transacción y bloquea la fila de `rooms` (`FOR UPDATE`) antes de evaluar `fn_room_is_available`, serializando peticiones simultáneas sobre una misma habitación y revirtiendo ante cualquier `SQLEXCEPTION` (`ROLLBACK; RESIGNAL`). `sp_cancel_reservation` bloquea la fila de `reservations` (`FOR UPDATE`) verificando `user_id`, estado y fecha de llegada. No deben invocarse dentro de una transacción ya abierta en PHP.
+- **Integridad y auditoría:** `trg_reservations_before_insert` / `trg_reservations_before_update` garantizan habitación/tipo activos, fechas válidas, capacidad, inmutabilidad de `code`/`user_id` y bloqueo de edición en reservas `cancelled`/`completed`; `trg_reservations_after_insert` / `trg_reservations_after_update` registran cada creación y cambio de estado en `reservation_audit_log`.
+- **Propiedad de datos en consultas:** `Reservation::listByUser()` y `Reservation::findOwnedByCode()` filtran explícitamente por `user_id` sobre `v_reservations_detail` unido a `rooms` (`room_image_path`), asegurando que cada huésped acceda únicamente a sus propias reservas y comprobantes.
 - **Zona horaria:** `Database::connection()` ejecuta `SET time_zone = '<offset>'` al abrir la conexión PDO para alinear `CURDATE()` y `NOW()` con `APP_TIMEZONE` (`America/Merida`).
 - **Migraciones controladas:** Ubicadas en `database/migrations/` (p. ej. `001-phase-0-check-constraints.sql` para añadir restricciones `CHECK` en instalaciones anteriores).
 
