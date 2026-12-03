@@ -1,8 +1,6 @@
-CREATE DATABASE IF NOT EXISTS jetlag_express_inn
-  CHARACTER SET utf8mb4
-  COLLATE utf8mb4_unicode_ci;
-
-USE jetlag_express_inn;
+-- Esquema de base de datos para Jetlag Express Inn
+-- Compatible con MariaDB >= 10.4 (XAMPP) y MySQL >= 8.0
+-- Nota: crear y seleccionar la base de datos antes de importar este script.
 
 CREATE TABLE IF NOT EXISTS users (
   id INT UNSIGNED NOT NULL AUTO_INCREMENT,
@@ -17,7 +15,9 @@ CREATE TABLE IF NOT EXISTS users (
     ON UPDATE CURRENT_TIMESTAMP,
   PRIMARY KEY (id),
   UNIQUE KEY uq_users_email (email)
-) ENGINE = InnoDB;
+) ENGINE = InnoDB
+  DEFAULT CHARSET = utf8mb4
+  COLLATE = utf8mb4_unicode_ci;
 
 CREATE TABLE IF NOT EXISTS room_types (
   id INT UNSIGNED NOT NULL AUTO_INCREMENT,
@@ -29,7 +29,9 @@ CREATE TABLE IF NOT EXISTS room_types (
     ON UPDATE CURRENT_TIMESTAMP,
   PRIMARY KEY (id),
   UNIQUE KEY uq_room_types_name (name)
-) ENGINE = InnoDB;
+) ENGINE = InnoDB
+  DEFAULT CHARSET = utf8mb4
+  COLLATE = utf8mb4_unicode_ci;
 
 CREATE TABLE IF NOT EXISTS rooms (
   id INT UNSIGNED NOT NULL AUTO_INCREMENT,
@@ -47,11 +49,14 @@ CREATE TABLE IF NOT EXISTS rooms (
   UNIQUE KEY uq_rooms_slug (slug),
   UNIQUE KEY uq_rooms_name (name),
   KEY idx_rooms_room_type (room_type_id),
+  CONSTRAINT chk_rooms_capacity CHECK (capacity BETWEEN 1 AND 10),
   CONSTRAINT fk_rooms_room_type FOREIGN KEY (room_type_id)
     REFERENCES room_types (id)
     ON UPDATE CASCADE
     ON DELETE RESTRICT
-) ENGINE = InnoDB;
+) ENGINE = InnoDB
+  DEFAULT CHARSET = utf8mb4
+  COLLATE = utf8mb4_unicode_ci;
 
 CREATE TABLE IF NOT EXISTS reservations (
   id INT UNSIGNED NOT NULL AUTO_INCREMENT,
@@ -74,6 +79,8 @@ CREATE TABLE IF NOT EXISTS reservations (
   KEY idx_reservations_room_dates (room_id, check_in, check_out),
   KEY idx_reservations_user (user_id),
   KEY idx_reservations_status (status),
+  CONSTRAINT chk_reservations_dates CHECK (check_out > check_in),
+  CONSTRAINT chk_reservations_adults CHECK (adults >= 1),
   CONSTRAINT fk_reservations_user FOREIGN KEY (user_id)
     REFERENCES users (id)
     ON UPDATE CASCADE
@@ -82,7 +89,9 @@ CREATE TABLE IF NOT EXISTS reservations (
     REFERENCES rooms (id)
     ON UPDATE CASCADE
     ON DELETE RESTRICT
-) ENGINE = InnoDB;
+) ENGINE = InnoDB
+  DEFAULT CHARSET = utf8mb4
+  COLLATE = utf8mb4_unicode_ci;
 
 CREATE TABLE IF NOT EXISTS reservation_audit_log (
   id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
@@ -98,7 +107,9 @@ CREATE TABLE IF NOT EXISTS reservation_audit_log (
     REFERENCES reservations (id)
     ON UPDATE CASCADE
     ON DELETE CASCADE
-) ENGINE = InnoDB;
+) ENGINE = InnoDB
+  DEFAULT CHARSET = utf8mb4
+  COLLATE = utf8mb4_unicode_ci;
 
 CREATE TABLE IF NOT EXISTS login_attempts (
   id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
@@ -108,7 +119,9 @@ CREATE TABLE IF NOT EXISTS login_attempts (
   PRIMARY KEY (id),
   KEY idx_login_attempts_email (email, attempted_at),
   KEY idx_login_attempts_ip (ip_address, attempted_at)
-) ENGINE = InnoDB;
+) ENGINE = InnoDB
+  DEFAULT CHARSET = utf8mb4
+  COLLATE = utf8mb4_unicode_ci;
 
 DROP TRIGGER IF EXISTS trg_users_before_insert;
 DROP TRIGGER IF EXISTS trg_users_before_update;
@@ -226,11 +239,18 @@ CREATE FUNCTION fn_room_is_available(
 ) RETURNS TINYINT(1)
 READS SQL DATA
 BEGIN
+  IF p_room_id IS NULL
+    OR p_check_in IS NULL
+    OR p_check_out IS NULL
+    OR p_check_out <= p_check_in THEN
+    RETURN 0;
+  END IF;
+
   RETURN NOT EXISTS (
     SELECT 1
     FROM reservations
     WHERE room_id = p_room_id
-      AND status <> 'cancelled'
+      AND status IN ('confirmed', 'completed')
       AND check_in < p_check_out
       AND check_out > p_check_in
       AND (p_exclude_id IS NULL OR id <> p_exclude_id)
@@ -243,7 +263,9 @@ CREATE PROCEDURE sp_search_rooms(
   IN p_status VARCHAR(10)
 )
 BEGIN
-  SELECT *
+  SELECT
+    id, slug, name, room_type_id, room_type_name, room_type_active,
+    capacity, description, image_path, is_active, created_at, updated_at
   FROM v_rooms_catalog
   WHERE (
       p_term IS NULL
@@ -268,7 +290,35 @@ CREATE PROCEDURE sp_available_rooms(
   IN p_guests TINYINT UNSIGNED
 )
 BEGIN
-  SELECT c.*
+  IF p_check_in IS NULL OR p_check_out IS NULL THEN
+    SIGNAL SQLSTATE '45000'
+      SET MESSAGE_TEXT = 'Las fechas de llegada y salida son obligatorias.';
+  END IF;
+
+  IF p_check_in < CURDATE() THEN
+    SIGNAL SQLSTATE '45000'
+      SET MESSAGE_TEXT = 'La fecha de llegada no puede ser anterior a hoy.';
+  END IF;
+
+  IF p_check_out <= p_check_in THEN
+    SIGNAL SQLSTATE '45000'
+      SET MESSAGE_TEXT = 'La salida debe ser posterior a la llegada.';
+  END IF;
+
+  IF DATEDIFF(p_check_out, p_check_in) > 30 THEN
+    SIGNAL SQLSTATE '45000'
+      SET MESSAGE_TEXT = 'La estancia máxima es de 30 noches.';
+  END IF;
+
+  IF p_guests IS NULL OR p_guests < 1 OR p_guests > 10 THEN
+    SIGNAL SQLSTATE '45000'
+      SET MESSAGE_TEXT = 'El número de huéspedes debe estar entre 1 y 10.';
+  END IF;
+
+  SELECT
+    c.id, c.slug, c.name, c.room_type_id, c.room_type_name,
+    c.room_type_active, c.capacity, c.description, c.image_path,
+    c.is_active, c.created_at, c.updated_at
   FROM v_rooms_catalog c
   WHERE c.is_active = 1
     AND c.room_type_active = 1
@@ -277,6 +327,7 @@ BEGIN
   ORDER BY c.name;
 END$$
 
+-- Nota: inicia su propia transacción; no invocar dentro de una transacción abierta en PHP.
 CREATE PROCEDURE sp_create_reservation(
   IN p_user_id INT UNSIGNED,
   IN p_room_id INT UNSIGNED,
@@ -288,18 +339,53 @@ CREATE PROCEDURE sp_create_reservation(
   OUT p_code VARCHAR(10)
 )
 BEGIN
-  DECLARE v_locked_room INT UNSIGNED DEFAULT NULL;
   DECLARE v_user_found INT UNSIGNED DEFAULT NULL;
+  DECLARE v_capacity TINYINT UNSIGNED DEFAULT NULL;
+  DECLARE v_room_active TINYINT(1) DEFAULT 0;
+  DECLARE v_type_active TINYINT(1) DEFAULT 0;
+  DECLARE v_email VARCHAR(190) DEFAULT '';
   DECLARE v_chars VARCHAR(32) DEFAULT 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
   DECLARE v_suffix VARCHAR(6) DEFAULT '';
   DECLARE v_code VARCHAR(10) DEFAULT '';
   DECLARE v_i TINYINT DEFAULT 0;
+  DECLARE v_message VARCHAR(128) DEFAULT '';
 
   DECLARE EXIT HANDLER FOR SQLEXCEPTION
   BEGIN
     ROLLBACK;
     RESIGNAL;
   END;
+
+  IF p_check_in IS NULL OR p_check_out IS NULL THEN
+    SIGNAL SQLSTATE '45000'
+      SET MESSAGE_TEXT = 'Las fechas de llegada y salida son obligatorias.';
+  END IF;
+
+  IF p_check_in < CURDATE() THEN
+    SIGNAL SQLSTATE '45000'
+      SET MESSAGE_TEXT = 'La fecha de llegada no puede ser anterior a hoy.';
+  END IF;
+
+  IF p_check_out <= p_check_in THEN
+    SIGNAL SQLSTATE '45000'
+      SET MESSAGE_TEXT = 'La salida debe ser posterior a la llegada.';
+  END IF;
+
+  IF DATEDIFF(p_check_out, p_check_in) > 30 THEN
+    SIGNAL SQLSTATE '45000'
+      SET MESSAGE_TEXT = 'La estancia máxima es de 30 noches.';
+  END IF;
+
+  IF p_adults IS NULL OR p_adults < 1 THEN
+    SIGNAL SQLSTATE '45000'
+      SET MESSAGE_TEXT = 'Debe haber al menos un adulto en la reserva.';
+  END IF;
+
+  SET v_email = LOWER(TRIM(COALESCE(p_contact_email, '')));
+  IF v_email NOT REGEXP '^[^[:space:]@]+@[^[:space:]@]+\\.[^[:space:]@]{2,}$' THEN
+    SIGNAL SQLSTATE '45000'
+      SET MESSAGE_TEXT = 'El correo de contacto no es válido.';
+  END IF;
 
   START TRANSACTION;
 
@@ -312,14 +398,35 @@ BEGIN
       SET MESSAGE_TEXT = 'El usuario no existe o está inactivo.';
   END IF;
 
-  SELECT id INTO v_locked_room
-  FROM rooms
-  WHERE id = p_room_id
+  -- Bloqueo pesimista sobre la habitación para serializar reservas concurrentes.
+  SELECT r.capacity, r.is_active, t.is_active
+  INTO v_capacity, v_room_active, v_type_active
+  FROM rooms r
+  INNER JOIN room_types t ON t.id = r.room_type_id
+  WHERE r.id = p_room_id
   FOR UPDATE;
 
-  IF v_locked_room IS NULL THEN
+  IF v_capacity IS NULL THEN
     SIGNAL SQLSTATE '45000'
       SET MESSAGE_TEXT = 'La habitación seleccionada no existe.';
+  END IF;
+
+  IF v_room_active = 0 OR v_type_active = 0 THEN
+    SIGNAL SQLSTATE '45000'
+      SET MESSAGE_TEXT = 'La habitación no está disponible para reservas.';
+  END IF;
+
+  IF p_adults + COALESCE(p_children, 0) > v_capacity THEN
+    SET v_message = CONCAT(
+      'La capacidad máxima de la habitación es de ', v_capacity,
+      ' huéspedes.');
+    SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = v_message;
+  END IF;
+
+  IF fn_room_is_available(p_room_id, p_check_in, p_check_out, NULL) = 0 THEN
+    SIGNAL SQLSTATE '45000'
+      SET MESSAGE_TEXT =
+        'La habitación no está disponible en las fechas seleccionadas.';
   END IF;
 
   code_loop: LOOP
@@ -341,7 +448,7 @@ BEGIN
     adults, children, contact_email, status
   ) VALUES (
     v_code, p_user_id, p_room_id, p_check_in, p_check_out,
-    p_adults, p_children, p_contact_email, 'confirmed'
+    p_adults, COALESCE(p_children, 0), v_email, 'confirmed'
   );
 
   COMMIT;
@@ -354,20 +461,45 @@ CREATE PROCEDURE sp_set_reservation_status(
 )
 BEGIN
   DECLARE v_id INT UNSIGNED DEFAULT NULL;
+  DECLARE v_current_status ENUM('confirmed', 'completed', 'cancelled') DEFAULT NULL;
+
+  DECLARE EXIT HANDLER FOR SQLEXCEPTION
+  BEGIN
+    ROLLBACK;
+    RESIGNAL;
+  END;
 
   IF p_status NOT IN ('confirmed', 'completed', 'cancelled') THEN
     SIGNAL SQLSTATE '45000'
       SET MESSAGE_TEXT = 'El estado indicado no es válido.';
   END IF;
 
-  SELECT id INTO v_id FROM reservations WHERE code = p_code;
+  START TRANSACTION;
+
+  SELECT id, status
+  INTO v_id, v_current_status
+  FROM reservations
+  WHERE code = p_code
+  FOR UPDATE;
 
   IF v_id IS NULL THEN
     SIGNAL SQLSTATE '45000'
       SET MESSAGE_TEXT = 'La reserva indicada no existe.';
   END IF;
 
+  IF v_current_status = p_status THEN
+    SIGNAL SQLSTATE '45000'
+      SET MESSAGE_TEXT = 'La reserva ya se encuentra en ese estado.';
+  END IF;
+
+  IF v_current_status <> 'confirmed' THEN
+    SIGNAL SQLSTATE '45000'
+      SET MESSAGE_TEXT =
+        'Una reserva cancelada o finalizada no puede cambiar de estado.';
+  END IF;
+
   UPDATE reservations SET status = p_status WHERE id = v_id;
+  COMMIT;
 END$$
 
 CREATE PROCEDURE sp_cancel_reservation(
@@ -376,18 +508,47 @@ CREATE PROCEDURE sp_cancel_reservation(
 )
 BEGIN
   DECLARE v_id INT UNSIGNED DEFAULT NULL;
+  DECLARE v_status ENUM('confirmed', 'completed', 'cancelled') DEFAULT NULL;
+  DECLARE v_check_in DATE DEFAULT NULL;
 
-  SELECT id INTO v_id
+  DECLARE EXIT HANDLER FOR SQLEXCEPTION
+  BEGIN
+    ROLLBACK;
+    RESIGNAL;
+  END;
+
+  START TRANSACTION;
+
+  SELECT id, status, check_in
+  INTO v_id, v_status, v_check_in
   FROM reservations
   WHERE code = p_code
-    AND (p_user_id IS NULL OR user_id = p_user_id);
+    AND (p_user_id IS NULL OR user_id = p_user_id)
+  FOR UPDATE;
 
   IF v_id IS NULL THEN
     SIGNAL SQLSTATE '45000'
       SET MESSAGE_TEXT = 'La reserva indicada no existe.';
   END IF;
 
+  IF v_status = 'cancelled' THEN
+    SIGNAL SQLSTATE '45000'
+      SET MESSAGE_TEXT = 'La reserva ya fue cancelada.';
+  END IF;
+
+  IF v_status = 'completed' THEN
+    SIGNAL SQLSTATE '45000'
+      SET MESSAGE_TEXT = 'No se puede cancelar una reserva finalizada.';
+  END IF;
+
+  IF p_user_id IS NOT NULL AND v_check_in <= CURDATE() THEN
+    SIGNAL SQLSTATE '45000'
+      SET MESSAGE_TEXT =
+        'Solo puedes cancelar antes de la fecha de llegada.';
+  END IF;
+
   UPDATE reservations SET status = 'cancelled' WHERE id = v_id;
+  COMMIT;
 END$$
 
 CREATE PROCEDURE sp_search_reservations(
@@ -397,7 +558,11 @@ CREATE PROCEDURE sp_search_reservations(
   IN p_to DATE
 )
 BEGIN
-  SELECT *
+  SELECT
+    id, code, user_id, guest_name, guest_email, room_id, room_slug,
+    room_name, room_type_name, check_in, check_out, nights, adults,
+    children, total_guests, contact_email, status, confirmation_sent_at,
+    created_at
   FROM v_reservations_detail
   WHERE (
       p_term IS NULL
@@ -451,17 +616,29 @@ CREATE TRIGGER trg_room_types_before_update
 BEFORE UPDATE ON room_types
 FOR EACH ROW
 BEGIN
-  IF OLD.is_active = 1 AND NEW.is_active = 0 AND EXISTS (
-    SELECT 1
-    FROM reservations res
-    INNER JOIN rooms rm ON rm.id = res.room_id
-    WHERE rm.room_type_id = OLD.id
-      AND res.status = 'confirmed'
-      AND res.check_out > CURDATE()
-  ) THEN
-    SIGNAL SQLSTATE '45000'
-      SET MESSAGE_TEXT =
-        'No se puede desactivar un tipo con reservas vigentes.';
+  IF OLD.is_active = 1 AND NEW.is_active = 0 THEN
+    IF EXISTS (
+      SELECT 1 FROM rooms
+      WHERE room_type_id = OLD.id
+        AND is_active = 1
+    ) THEN
+      SIGNAL SQLSTATE '45000'
+        SET MESSAGE_TEXT =
+          'No se puede desactivar un tipo con habitaciones activas.';
+    END IF;
+
+    IF EXISTS (
+      SELECT 1
+      FROM reservations res
+      INNER JOIN rooms rm ON rm.id = res.room_id
+      WHERE rm.room_type_id = OLD.id
+        AND res.status = 'confirmed'
+        AND res.check_out > CURDATE()
+    ) THEN
+      SIGNAL SQLSTATE '45000'
+        SET MESSAGE_TEXT =
+          'No se puede desactivar un tipo con reservas vigentes.';
+    END IF;
   END IF;
 END$$
 
@@ -469,9 +646,23 @@ CREATE TRIGGER trg_rooms_before_insert
 BEFORE INSERT ON rooms
 FOR EACH ROW
 BEGIN
+  DECLARE v_type_active TINYINT(1) DEFAULT NULL;
+
   IF NEW.capacity < 1 OR NEW.capacity > 10 THEN
     SIGNAL SQLSTATE '45000'
       SET MESSAGE_TEXT = 'La capacidad debe estar entre 1 y 10 huéspedes.';
+  END IF;
+
+  IF NEW.is_active = 1 THEN
+    SELECT is_active INTO v_type_active
+    FROM room_types
+    WHERE id = NEW.room_type_id;
+
+    IF COALESCE(v_type_active, 0) = 0 THEN
+      SIGNAL SQLSTATE '45000'
+        SET MESSAGE_TEXT =
+          'No se puede activar una habitación con un tipo inactivo.';
+    END IF;
   END IF;
 END$$
 
@@ -479,9 +670,23 @@ CREATE TRIGGER trg_rooms_before_update
 BEFORE UPDATE ON rooms
 FOR EACH ROW
 BEGIN
+  DECLARE v_type_active TINYINT(1) DEFAULT NULL;
+
   IF NEW.capacity < 1 OR NEW.capacity > 10 THEN
     SIGNAL SQLSTATE '45000'
       SET MESSAGE_TEXT = 'La capacidad debe estar entre 1 y 10 huéspedes.';
+  END IF;
+
+  IF NEW.is_active = 1 THEN
+    SELECT is_active INTO v_type_active
+    FROM room_types
+    WHERE id = NEW.room_type_id;
+
+    IF COALESCE(v_type_active, 0) = 0 THEN
+      SIGNAL SQLSTATE '45000'
+        SET MESSAGE_TEXT =
+          'No se puede activar una habitación con un tipo inactivo.';
+    END IF;
   END IF;
 
   IF OLD.is_active = 1 AND NEW.is_active = 0 AND EXISTS (
@@ -516,6 +721,11 @@ BEGIN
   DECLARE v_room_active TINYINT(1) DEFAULT 0;
   DECLARE v_type_active TINYINT(1) DEFAULT 0;
   DECLARE v_message VARCHAR(128) DEFAULT '';
+
+  IF NEW.status <> 'confirmed' THEN
+    SIGNAL SQLSTATE '45000'
+      SET MESSAGE_TEXT = 'Toda reserva nueva debe iniciar confirmada.';
+  END IF;
 
   SELECT r.capacity, r.is_active, t.is_active
   INTO v_capacity, v_room_active, v_type_active
@@ -560,7 +770,8 @@ BEGIN
     SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = v_message;
   END IF;
 
-  IF NEW.contact_email NOT LIKE '%_@_%._%' THEN
+  SET NEW.contact_email = LOWER(TRIM(NEW.contact_email));
+  IF NEW.contact_email NOT REGEXP '^[^[:space:]@]+@[^[:space:]@]+\\.[^[:space:]@]{2,}$' THEN
     SIGNAL SQLSTATE '45000'
       SET MESSAGE_TEXT = 'El correo de contacto no es válido.';
   END IF;
@@ -571,8 +782,6 @@ BEGIN
       SET MESSAGE_TEXT =
         'La habitación no está disponible en las fechas seleccionadas.';
   END IF;
-
-  SET NEW.contact_email = LOWER(TRIM(NEW.contact_email));
 END$$
 
 CREATE TRIGGER trg_reservations_before_update
@@ -580,6 +789,8 @@ BEFORE UPDATE ON reservations
 FOR EACH ROW
 BEGIN
   DECLARE v_capacity TINYINT UNSIGNED DEFAULT NULL;
+  DECLARE v_room_active TINYINT(1) DEFAULT 0;
+  DECLARE v_type_active TINYINT(1) DEFAULT 0;
   DECLARE v_message VARCHAR(128) DEFAULT '';
 
   IF NEW.code <> OLD.code OR NEW.user_id <> OLD.user_id THEN
@@ -587,16 +798,37 @@ BEGIN
       SET MESSAGE_TEXT = 'El código y el titular de la reserva son inmutables.';
   END IF;
 
-  IF OLD.status <> NEW.status THEN
-    IF OLD.status IN ('cancelled', 'completed') THEN
+  IF OLD.status IN ('cancelled', 'completed') THEN
+    IF OLD.status <> NEW.status THEN
       SIGNAL SQLSTATE '45000'
         SET MESSAGE_TEXT =
           'Una reserva cancelada o finalizada no puede cambiar de estado.';
     END IF;
+    IF NEW.room_id <> OLD.room_id
+      OR NEW.check_in <> OLD.check_in
+      OR NEW.check_out <> OLD.check_out
+      OR NEW.adults <> OLD.adults
+      OR NEW.children <> OLD.children
+      OR NEW.contact_email <> OLD.contact_email THEN
+      SIGNAL SQLSTATE '45000'
+        SET MESSAGE_TEXT =
+          'No se puede modificar una reserva cancelada o finalizada.';
+    END IF;
+  END IF;
+
+  IF OLD.status <> NEW.status THEN
     IF NEW.status = 'completed' AND OLD.check_in > CURDATE() THEN
       SIGNAL SQLSTATE '45000'
         SET MESSAGE_TEXT =
           'No se puede finalizar una reserva que aún no inicia.';
+    END IF;
+  END IF;
+
+  IF NEW.contact_email <> OLD.contact_email THEN
+    SET NEW.contact_email = LOWER(TRIM(NEW.contact_email));
+    IF NEW.contact_email NOT REGEXP '^[^[:space:]@]+@[^[:space:]@]+\\.[^[:space:]@]{2,}$' THEN
+      SIGNAL SQLSTATE '45000'
+        SET MESSAGE_TEXT = 'El correo de contacto no es válido.';
     END IF;
   END IF;
 
@@ -607,11 +839,25 @@ BEGIN
     OR NEW.adults <> OLD.adults
     OR NEW.children <> OLD.children
   ) THEN
-    SELECT capacity INTO v_capacity FROM rooms WHERE id = NEW.room_id;
+    SELECT r.capacity, r.is_active, t.is_active
+    INTO v_capacity, v_room_active, v_type_active
+    FROM rooms r
+    INNER JOIN room_types t ON t.id = r.room_type_id
+    WHERE r.id = NEW.room_id;
 
     IF v_capacity IS NULL THEN
       SIGNAL SQLSTATE '45000'
         SET MESSAGE_TEXT = 'La habitación seleccionada no existe.';
+    END IF;
+
+    IF v_room_active = 0 OR v_type_active = 0 THEN
+      SIGNAL SQLSTATE '45000'
+        SET MESSAGE_TEXT = 'La habitación no está disponible para reservas.';
+    END IF;
+
+    IF NEW.check_in <> OLD.check_in AND NEW.check_in < CURDATE() THEN
+      SIGNAL SQLSTATE '45000'
+        SET MESSAGE_TEXT = 'La fecha de llegada no puede ser anterior a hoy.';
     END IF;
 
     IF NEW.check_out <= NEW.check_in THEN
@@ -624,7 +870,12 @@ BEGIN
         SET MESSAGE_TEXT = 'La estancia máxima es de 30 noches.';
     END IF;
 
-    IF NEW.adults < 1 OR NEW.adults + NEW.children > v_capacity THEN
+    IF NEW.adults < 1 THEN
+      SIGNAL SQLSTATE '45000'
+        SET MESSAGE_TEXT = 'Debe haber al menos un adulto en la reserva.';
+    END IF;
+
+    IF NEW.adults + NEW.children > v_capacity THEN
       SET v_message = CONCAT(
         'La capacidad máxima de la habitación es de ', v_capacity,
         ' huéspedes.');

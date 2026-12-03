@@ -1,4 +1,5 @@
-USE jetlag_express_inn;
+-- Datos iniciales del catálogo de Jetlag Express Inn
+-- Nota: seleccionar previamente la base de datos antes de importar este script.
 
 INSERT IGNORE INTO room_types (name, description) VALUES
   ('Estándar', 'Habitaciones funcionales para estancias cortas y escalas.'),
