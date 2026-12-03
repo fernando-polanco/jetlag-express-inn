@@ -9,6 +9,9 @@ CREATE TABLE IF NOT EXISTS users (
   password_hash VARCHAR(255) NOT NULL,
   role ENUM('guest', 'admin') NOT NULL DEFAULT 'guest',
   avatar_path VARCHAR(255) NULL DEFAULT NULL,
+  birth_date DATE NULL DEFAULT NULL,
+  phone VARCHAR(20) NULL DEFAULT NULL,
+  gender ENUM('femenino', 'masculino', 'otro') NULL DEFAULT NULL,
   is_active TINYINT(1) NOT NULL DEFAULT 1,
   created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
   updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
