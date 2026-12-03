@@ -239,6 +239,10 @@ async function submitAuthForm(form, feedbackEl, fieldMap) {
       return;
     }
 
+    if (window.JetlagSession && data.user) {
+      window.JetlagSession.save(data.user, data.remember !== false);
+    }
+
     showFormFeedback(
         feedbackEl,
         data.message || 'Operación exitosa. Redirigiendo...',
