@@ -28,3 +28,7 @@ Colores base definidos en `assets/css/variables.css`:
 - **Logotipo:** `assets/images/logo-airplane.svg`
 - **Banners, habitaciones, galería y blog:** `assets/images/banners/`, `assets/images/rooms/`, `assets/images/gallery/`, `assets/images/`
 - **Redes sociales (footer):** SVG locales en `assets/images/social/` (`facebook-icon.svg`, `instagram-icon.svg`, `twitter.svg`, `youtube.svg`).
+
+## 4. Herramientas de Verificación (Sin integración en el código del proyecto)
+
+- **PHP_CodeSniffer (`phpcs.phar`):** Herramienta temporal ejecutada fuera del repositorio (carpeta *scratch*, sin Composer ni archivos en el proyecto) para validar el cumplimiento de **PSR-12** en `src/`, `actions/`, `admin/`, `includes/`, `config/` y `database/`.
