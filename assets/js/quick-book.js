@@ -82,7 +82,7 @@ function initQuickBookSearch() {
 
   /**
    * Prefills search fields from URL query parameters when returning from
-   * availability.html ("Modificar búsqueda").
+   * availability.php ("Modificar búsqueda").
    */
   function applySearchPrefillFromUrl() {
     const params = new URLSearchParams(window.location.search);

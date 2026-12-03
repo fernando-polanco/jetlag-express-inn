@@ -5,7 +5,7 @@
 **Jetlag Express Inn** es una aplicación web para la gestión de reservas hoteleras cerca del aeropuerto (sin pagos en línea). Actualmente se encuentra en **Etapa 2 (en desarrollo)**:
 
 - **Backend implementado (Fase 0 + Panel Admin + Autenticación + Disponibilidad + Reservas + Cuenta y Archivos):** PHP 8.x nativo (PSR-12) + MySQL/MariaDB mediante PDO, seguridad centralizada, guardia de rutas (`includes/auth_guard.php`), autenticación de huéspedes (`login.php`, `actions/auth-*`), catálogo público (`index.php`), buscador de disponibilidad (`availability.php`, `actions/availability-search.php`), flujo completo de reservas (`reservations.php`, `actions/reservation-*`), gestión de perfil y avatares (`account.php`, `actions/account-*`), carga de imágenes, exportación CSV y gestión de catálogo/reservas en `/admin/`.
-- **Frontend público:** `index.php`, `availability.php`, `login.php`, `reservations.php` y `account.php` operan íntegramente con PHP y MySQL.
+- **Frontend público:** `index.php`, `rooms.php`, `about.php`, `availability.php`, `login.php`, `reservations.php`, `account.php` y `contact.php` operan íntegramente con PHP y MySQL mediante parciales reutilizables (`includes/public-header.php`, `includes/navbar.php`, `includes/public-footer.php`).
 
 ---
 
@@ -34,7 +34,8 @@ jetlag-express-inn/
 │   ├── .htaccess            # Require all denied
 │   ├── bootstrap.php        # Autoloader, manejo de errores, sesión y headers
 │   ├── auth_guard.php       # Guardia centralizada de sesión, estado activo y rol
-│   ├── public-header.php    # Encabezado público con navegación y estado de sesión PHP
+│   ├── navbar.php           # Barra de navegación principal compartida
+│   ├── public-header.php    # Encabezado público y carga de navbar.php
 │   ├── public-footer.php    # Pie de página público compartido
 │   ├── admin-header.php
 │   └── admin-footer.php
@@ -51,10 +52,13 @@ jetlag-express-inn/
 │   ├── ImageUploader.php    # Carga segura (MIME/tamaño/dimensiones) y limpieza
 │   └── Mailer.php           # Envío de correos de confirmación/cancelación
 ├── index.php                # Página principal con catálogo real y buscador rápido
+├── rooms.php                # Catálogo completo de habitaciones desde MySQL
+├── about.php                # Vista informativa del hotel y contadores
 ├── availability.php         # Vista independiente de resultados de disponibilidad
 ├── login.php                # Acceso y registro de huéspedes (migrado a PHP)
 ├── reservations.php         # Creación, historial, cancelación y comprobantes (migrado a PHP)
-└── account.php              # Gestión de perfil y fotografía del huésped (migrado a PHP)
+├── account.php              # Gestión de perfil y fotografía del huésped (migrado a PHP)
+└── contact.php              # Información de contacto y formulario protegido con CSRF/Mailer
 ```
 
 ---

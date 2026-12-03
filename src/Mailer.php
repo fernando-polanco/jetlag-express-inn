@@ -59,6 +59,34 @@ final class Mailer
     }
 
     /**
+     * Envía un mensaje del formulario público de contacto hacia el buzón del hotel.
+     */
+    public static function sendContactMessage(
+        string $name,
+        string $email,
+        string $subject,
+        string $message
+    ): bool {
+        $cleanName = self::sanitizeText($name);
+        $cleanEmail = trim($email);
+        $cleanSubject = self::sanitizeText($subject);
+        if (!self::isValidEmailAddress($cleanEmail) || $cleanName === '' || $cleanSubject === '') {
+            return false;
+        }
+
+        $recipient = trim((string) (defined('MAIL_REPLY_TO') ? MAIL_REPLY_TO : MAIL_FROM_ADDRESS));
+        $fullSubject = '[Contacto Web] ' . $cleanSubject . ' - ' . MAIL_FROM_NAME;
+        $body = "Nuevo mensaje recibido desde el formulario de contacto:\n\n"
+            . "Nombre: {$cleanName}\n"
+            . "Correo del remitente: {$cleanEmail}\n"
+            . "Asunto: {$cleanSubject}\n\n"
+            . "Mensaje:\n"
+            . str_replace(["\r\n", "\r"], "\n", trim($message)) . "\n";
+
+        return self::send($recipient, $fullSubject, $body, 'contacto web');
+    }
+
+    /**
      * Construye asunto y cuerpo UTF-8 para la confirmación de reserva.
      *
      * @param array<string, mixed> $reservation
