@@ -18,6 +18,9 @@ erDiagram
     varchar password_hash
     enum role
     varchar avatar_path
+    date birth_date
+    varchar phone
+    enum gender
     tinyint is_active
     timestamp created_at
     timestamp updated_at
@@ -126,11 +129,12 @@ erDiagram
 - **Seguimiento de notificaciones (`confirmation_sent_at`):** `Reservation::markNotified()` actualiza `confirmation_sent_at = NOW()` únicamente sobre filas con `status = 'confirmed'` y solo después de que `Mailer::sendReservationConfirmation()` devuelva `true`. `v_reservations_detail` y `sp_search_reservations` exponen esta columna para el panel administrativo.
 - **Propiedad de datos en consultas:** `Reservation::listByUser()` y `Reservation::findOwnedByCode()` filtran explícitamente por `user_id` sobre `v_reservations_detail` unido a `rooms` (`room_image_path`), asegurando que cada huésped acceda únicamente a sus propias reservas y comprobantes.
 - **Zona horaria:** `Database::connection()` ejecuta `SET time_zone = '<offset>'` al abrir la conexión PDO para alinear `CURDATE()` y `NOW()` con `APP_TIMEZONE` (`America/Merida`).
-- **Migraciones controladas:** Ubicadas en `database/migrations/` (p. ej. `001-phase-0-check-constraints.sql` para añadir restricciones `CHECK` en instalaciones anteriores).
+- **Migraciones controladas:** Ubicadas en `database/migrations/` (`001-phase-0-check-constraints.sql` para restricciones `CHECK` y `002-user-profile-columns.sql` para añadir `birth_date`, `phone` y `gender` en `users`).
 
-## 7. Respaldo de Autenticación de Huéspedes
+## 7. Respaldo de Autenticación y Perfil de Huéspedes
 
 - **`users`:** Los registros desde `actions/auth-register.php` insertan cuentas con `role = 'guest'`, `password_hash` generado con `PASSWORD_DEFAULT` y correo único (`uq_users_email`) normalizado a minúsculas mediante `trg_users_before_insert`. `includes/auth_guard.php` consulta `users.is_active` y `users.role` en cada solicitud protegida mediante `User::findById()`.
+- **Perfil y avatares (`birth_date`, `phone`, `gender`, `avatar_path`):** `User::updateProfile()` actualiza los datos del huésped autenticado validando formato de fecha (`DATE`), teléfono (`VARCHAR(20)`), género (`ENUM('femenino', 'masculino', 'otro')`) y unicidad de `email`. `User::updateAvatarPath()` actualiza `avatar_path` de forma atómica (`FOR UPDATE`) almacenando la ruta relativa en `assets/uploads/avatars/`.
 - **`login_attempts`:** `User::authenticate()` consulta y registra intentos fallidos por `email` o `ip_address` dentro de la ventana `LOGIN_WINDOW_MINUTES` (15 min) con límite `LOGIN_MAX_ATTEMPTS` (5), limpiando los intentos del correo al autenticar con éxito.
 
 ## 8. Consulta Pública y Reglas de Disponibilidad

@@ -58,3 +58,7 @@ define('HOTEL_PHONE', '+52 (999) 657 5243');
 define('ROOM_IMAGE_DIR', BASE_PATH . '/assets/images/rooms/');
 define('ROOM_IMAGE_PREFIX', 'room-');
 define('ROOM_IMAGE_MAX_BYTES', 2097152);
+define('AVATAR_IMAGE_DIR', BASE_PATH . '/assets/uploads/avatars/');
+define('AVATAR_PUBLIC_PREFIX', 'assets/uploads/avatars/');
+define('AVATAR_IMAGE_PREFIX', 'avatar-');
+define('AVATAR_IMAGE_MAX_BYTES', 2097152);

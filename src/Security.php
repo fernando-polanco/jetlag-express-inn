@@ -145,6 +145,24 @@ final class Security
         ];
     }
 
+    /**
+     * Sincroniza datos del perfil en la sesión activa sin invalidar el token CSRF.
+     */
+    public static function syncUserSession(array $user): void
+    {
+        if (!isset($_SESSION['user']) || !is_array($_SESSION['user'])) {
+            return;
+        }
+
+        $_SESSION['user']['name'] = (string) ($user['name'] ?? $_SESSION['user']['name'] ?? '');
+        $_SESSION['user']['email'] = (string) ($user['email'] ?? $_SESSION['user']['email'] ?? '');
+        $_SESSION['user']['avatar_path'] = isset($user['avatar_path'])
+            && is_string($user['avatar_path'])
+            && $user['avatar_path'] !== ''
+            ? $user['avatar_path']
+            : null;
+    }
+
     public static function logout(): void
     {
         $_SESSION = [];

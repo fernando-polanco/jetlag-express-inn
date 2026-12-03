@@ -4,8 +4,8 @@
 
 **Jetlag Express Inn** es una aplicación web para la gestión de reservas hoteleras cerca del aeropuerto (sin pagos en línea). Actualmente se encuentra en **Etapa 2 (en desarrollo)**:
 
-- **Backend implementado (Fase 0 + Panel Admin + Autenticación + Disponibilidad + Reservas de Huéspedes):** PHP 8.x nativo (PSR-12) + MySQL/MariaDB mediante PDO, seguridad centralizada, guardia de rutas (`includes/auth_guard.php`), autenticación de huéspedes (`login.php`, `actions/auth-*`), catálogo público (`index.php`), buscador de disponibilidad (`availability.php`, `actions/availability-search.php`), flujo completo de reservas (`reservations.php`, `actions/reservation-*`), carga de imágenes, exportación CSV y gestión de catálogo/reservas en `/admin/`.
-- **Frontend público (Etapa 1 en migración):** `index.php`, `availability.php`, `login.php` y `reservations.php` ya operan con PHP y MySQL; `account.html` conserva el prototipo estático mientras se migra a PHP.
+- **Backend implementado (Fase 0 + Panel Admin + Autenticación + Disponibilidad + Reservas + Cuenta y Archivos):** PHP 8.x nativo (PSR-12) + MySQL/MariaDB mediante PDO, seguridad centralizada, guardia de rutas (`includes/auth_guard.php`), autenticación de huéspedes (`login.php`, `actions/auth-*`), catálogo público (`index.php`), buscador de disponibilidad (`availability.php`, `actions/availability-search.php`), flujo completo de reservas (`reservations.php`, `actions/reservation-*`), gestión de perfil y avatares (`account.php`, `actions/account-*`), carga de imágenes, exportación CSV y gestión de catálogo/reservas en `/admin/`.
+- **Frontend público:** `index.php`, `availability.php`, `login.php`, `reservations.php` y `account.php` operan íntegramente con PHP y MySQL.
 
 ---
 
@@ -16,7 +16,7 @@ jetlag-express-inn/
 ├── .htaccess                # -Indexes y bloqueo de .sql, .md, .log, .ini, .bak, .example.php
 ├── actions/                 # Endpoints POST/GET de procesamiento (admin-*, auth-*)
 ├── admin/                   # Vistas protegidas del panel administrativo
-├── assets/                  # CSS, JS Vanilla, imágenes y .htaccess en rooms/
+├── assets/                  # CSS, JS Vanilla, imágenes y uploads/avatars/ con .htaccess
 ├── config/
 │   ├── .htaccess            # Require all denied
 │   ├── config.php           # Constantes globales, zona horaria y BASE_URL dinámico
@@ -54,7 +54,7 @@ jetlag-express-inn/
 ├── availability.php         # Vista independiente de resultados de disponibilidad
 ├── login.php                # Acceso y registro de huéspedes (migrado a PHP)
 ├── reservations.php         # Creación, historial, cancelación y comprobantes (migrado a PHP)
-└── account.html             # Vista pública restante de Etapa 1
+└── account.php              # Gestión de perfil y fotografía del huésped (migrado a PHP)
 ```
 
 ---
@@ -110,5 +110,11 @@ flowchart TD
 - **Notificaciones administrativas (`actions/admin-reservation-resend.php`, `actions/admin-reservation-status.php`):** Únicamente administradores autenticados (POST + CSRF) pueden reenviar confirmaciones desde `admin/reservation-detail.php`; `Mailer` y el endpoint rechazan enviar confirmaciones para reservas con estado distinto a `confirmed`. `admin/reservations.php` muestra el indicador de envío (`Enviada` / `Pendiente`) para facilitar reintentos manuales.
 - **Comprobantes reales (`actions/reservation-voucher.php`):** Verifica sesión de huésped y propiedad mediante `Reservation::findOwnedByCode($code, $userId)` antes de generar y descargar el comprobante HTML5 imprimible desde MySQL (retorna `404` ante códigos ajenos o inexistentes).
 
-### 4.5 Sitio Público Restante (Etapa 1, pendiente de migración)
-- `account.html` conserva el prototipo con JS Vanilla hasta la Fase 4 de Etapa 2.
+### 4.5 Gestión de Cuenta, Perfil y Archivos (Implementado)
+- **Vista protegida (`account.php`):** Exige sesión activa de huésped mediante `AuthGuard::requireGuest()`. Carga los datos reales del usuario (`name`, `email`, `birth_date`, `phone`, `gender`, `avatar_path`) desde MySQL (`User::findById()`), protege el formulario con `Security::csrfField()` y conserva el diseño y Drag & Drop de `assets/css/account.css`.
+- **Actualización de perfil (`actions/account-profile-update.php`):** Exige sesión de huésped, método `POST` y token CSRF válido. Valida entradas con `User::validateProfile()`, comprueba unicidad de correo excluyendo al usuario actual (`User::emailExists($email, $userId)`), actualiza `users` vía `User::updateProfile()` y sincroniza la sesión activa con `Security::syncUserSession()` sin invalidar el token CSRF.
+- **Gestión segura de fotografías (`actions/account-avatar-upload.php`, `actions/account-avatar-delete.php`):**
+  - Almacenamiento aislado en `assets/uploads/avatars/` (desacoplado de `assets/images/rooms/`), protegido con `.htaccess` (`Options -Indexes -ExecCGI` y bloqueo de `.php`/`.phtml`/`.phar`).
+  - `ImageUploader::store()` valida código de subida, `is_uploaded_file()`, límite de 2 MB (`AVATAR_IMAGE_MAX_BYTES`), MIME real con `finfo(FILEINFO_MIME_TYPE)` y dimensiones/tipo real con `getimagesize()` (`IMAGETYPE_JPEG`, `IMAGETYPE_PNG`, `IMAGETYPE_WEBP`), generando nombres aleatorios (`avatar-<16hex>.<ext>`).
+  - `User::updateAvatarPath()` actualiza `users.avatar_path` dentro de una transacción con `FOR UPDATE` y devuelve la ruta anterior para que `ImageUploader::deleteByRelativePath()` elimine el archivo previo de forma segura (previniendo *path traversal*).
+- **Frontend (`assets/js/account.js`):** Consume los endpoints mediante `fetch()` con `FormData` y `csrf_token`, sin `localStorage`. Utiliza `URL.createObjectURL()` únicamente para vista previa temporal durante la carga y libera memoria con `URL.revokeObjectURL()`, actualizando textos dinámicos con `textContent`.
