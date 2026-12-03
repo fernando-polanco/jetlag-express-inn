@@ -24,8 +24,8 @@ Este documento da seguimiento al cumplimiento de los requisitos técnicos del pr
   - **Componente:** `assets/js/main.js` (sincronización de `jetlag_session` entre `localStorage` y `document.cookie` con `SameSite=Lax` y `max-age`), `assets/js/auth.js` (`localStorage` con clave `jetlag_users`) y `assets/js/booking.js` (`localStorage` con clave `jetlag_reservations`).
 
 - [ ] **Subir y descargar archivos**
-  - **Avance actual:** La carga de foto de perfil (PNG/JPG, selector de archivos y Drag & Drop) fue desarrollada en la rama `feat/my-account` (`account.html`, `assets/js/account.js`), pendiente de integración a `dev`.
-  - **Pendiente:** Integrar la carga de archivos en `dev` e implementar la funcionalidad de descarga de archivos (por ejemplo, comprobante de reserva).
+  - **Avance actual:** La carga de foto de perfil (PNG/JPG, selector de archivos y Drag & Drop) fue desarrollada en la rama `feat/my-account` (`account.html`, `assets/js/account.js`), pendiente de integración a `dev`. La descarga de comprobantes individuales de reservación (`comprobante-JEX-XXXXXX.html` mediante `Blob` y `URL.createObjectURL`) fue implementada en `assets/js/booking.js` y `reservations.html`.
+  - **Pendiente:** Integrar la carga de archivos de `feat/my-account` en `dev`.
 
 - [x] **Estructura y claridad en el código**
   - **Componente:** Separación modular de vistas (`index.html`, `availability.html`, `login.html`, `reservations.html`), estilos (`assets/css/variables.css`, `reset.css`, `style.css`, `home.css`, `availability.css`, `auth.css`, `reservations.css`) y lógica (`assets/js/main.js`, `rooms-data.js`, `quick-book.js`, `availability.js`, `auth.js`, `booking.js`), siguiendo las convenciones de `AGENTS.md` (Google HTML/CSS/JS Style Guides y JSDoc).
@@ -38,5 +38,5 @@ Este documento da seguimiento al cumplimiento de los requisitos técnicos del pr
     - Validación: `assets/js/auth.js` (`validateName`, `validateEmail`, `validatePassword`, `validateConfirmPassword`), `assets/js/rooms-data.js` (`validateRoom`, `validateCheckIn`, `validateCheckOut`, `validateGuestCount`, `validateCapacity`), `assets/js/quick-book.js` (buscador `#quick-book-form`), `assets/js/availability.js` (parámetros URL en `availability.html`) y `assets/js/booking.js` (formulario `#reservation-form`).
     - Generación dinámica: `assets/js/availability.js` (tarjetas y estados en `availability.html` usando `<template id="availability-card-template">`), `assets/js/booking.js` (`renderReservations` usando `<template id="reservation-card-template">`), `assets/js/main.js` (carruseles dinámicos, puntos de paginación y menú de usuario).
 
-- [ ] **Diseño de interfaz con media-query-print**
-  - **Pendiente:** Agregar reglas `@media print` en las hojas de estilo (`assets/css/`) para optimizar la impresión de vistas (como el comprobante o historial de reservas).
+- [x] **Diseño de interfaz con media-query-print**
+  - **Componente:** `assets/css/reservations.css` (`@page` y `@media print` para optimizar la impresión de la vista de confirmación y el historial en `reservations.html`) y el comprobante HTML5 autónomo generado por `buildVoucherHtml` en `assets/js/booking.js`.
