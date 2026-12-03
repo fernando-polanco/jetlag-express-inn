@@ -3,6 +3,173 @@
 const BREAKPOINT_MD = 768;
 const BREAKPOINT_LG = 1000;
 const AUTOPLAY_INTERVAL_MS = 2500;
+const SESSION_STORAGE_KEY = 'jetlag_session';
+const SESSION_REMEMBER_MS = 30 * 24 * 60 * 60 * 1000;
+
+/**
+ * Client-side session mirror in localStorage synchronized with PHP cookies.
+ */
+const JetlagSession = {
+  /**
+   * Saves non-sensitive guest session metadata into localStorage.
+   *
+   * @param {{name: string, email: string, role: string, avatar_path?: ?string}} user
+   * @param {boolean} persistent Whether persistence is enabled.
+   */
+  save(user, persistent = true) {
+    if (!persistent || !user || user.role !== 'guest') {
+      this.clear();
+      return;
+    }
+    const now = Date.now();
+    const payload = {
+      authenticated: true,
+      user: {
+        name: String(user.name || ''),
+        email: String(user.email || ''),
+        role: String(user.role || 'guest'),
+        avatar_path: user.avatar_path || null,
+      },
+      savedAt: now,
+      expiresAt: now + SESSION_REMEMBER_MS,
+    };
+    try {
+      window.localStorage.setItem(SESSION_STORAGE_KEY, JSON.stringify(payload));
+    } catch (error) {
+      // Ignore storage quota or private mode restrictions.
+    }
+  },
+
+  /**
+   * Reads the stored session snapshot if present and not expired.
+   *
+   * @return {?Object} Parsed session object or null.
+   */
+  load() {
+    try {
+      const raw = window.localStorage.getItem(SESSION_STORAGE_KEY);
+      if (!raw) {
+        return null;
+      }
+      const parsed = JSON.parse(raw);
+      if (!parsed || parsed.authenticated !== true || !parsed.user) {
+        this.clear();
+        return null;
+      }
+      if (typeof parsed.expiresAt !== 'number' || parsed.expiresAt <= Date.now()) {
+        this.clear();
+        return null;
+      }
+      return parsed;
+    } catch (error) {
+      this.clear();
+      return null;
+    }
+  },
+
+  /**
+   * Removes the stored session snapshot from localStorage.
+   */
+  clear() {
+    try {
+      window.localStorage.removeItem(SESSION_STORAGE_KEY);
+    } catch (error) {
+      // Ignore storage restrictions.
+    }
+  },
+};
+
+window.JetlagSession = JetlagSession;
+
+/**
+ * Reconciles localStorage session state with the PHP-rendered header and backend.
+ */
+async function syncSessionState() {
+  const headerEl = document.querySelector('header[data-auth-source="php"]');
+  if (!headerEl) {
+    return;
+  }
+
+  const isAuthenticated = headerEl.dataset.authenticated === '1';
+  const hasRemember = headerEl.dataset.remember === '1';
+  const sessionUrl = headerEl.dataset.sessionUrl || '';
+  const rawUser = headerEl.dataset.authUser || '';
+  const stored = JetlagSession.load();
+
+  if (isAuthenticated) {
+    if (!hasRemember) {
+      JetlagSession.clear();
+      return;
+    }
+    if (rawUser) {
+      try {
+        JetlagSession.save(JSON.parse(rawUser), true);
+      } catch (error) {
+        // Ignore malformed attribute JSON.
+      }
+    }
+    return;
+  }
+
+  if (!stored || !sessionUrl) {
+    return;
+  }
+
+  try {
+    const response = await window.fetch(sessionUrl, {
+      method: 'GET',
+      headers: {'Accept': 'application/json'},
+      credentials: 'same-origin',
+    });
+    if (!response.ok) {
+      return;
+    }
+    const data = await response.json();
+    if (data && data.authenticated && data.user) {
+      JetlagSession.save(data.user, true);
+      window.location.reload();
+      return;
+    }
+    JetlagSession.clear();
+  } catch (error) {
+    // Keep existing UI if offline or request fails.
+  }
+}
+
+/**
+ * Clears localStorage when the user submits the logout form and syncs tabs.
+ */
+function initSessionSync() {
+  const logoutForm = document.querySelector('.user-dropdown-logout-form');
+  if (logoutForm) {
+    logoutForm.addEventListener('submit', () => {
+      JetlagSession.clear();
+    });
+  }
+
+  window.addEventListener('storage', (event) => {
+    if (event.key !== SESSION_STORAGE_KEY) {
+      return;
+    }
+    const headerEl = document.querySelector('header[data-auth-source="php"]');
+    if (!headerEl) {
+      return;
+    }
+    const isAuthenticated = headerEl.dataset.authenticated === '1';
+    if ((event.newValue === null && isAuthenticated)
+        || (event.newValue !== null && !isAuthenticated)) {
+      window.location.reload();
+    }
+  });
+
+  window.addEventListener('pageshow', (event) => {
+    if (event.persisted) {
+      syncSessionState();
+    }
+  });
+
+  syncSessionState();
+}
 
 /**
  * Initializes the user profile dropdown menu.
@@ -267,4 +434,5 @@ document.addEventListener('DOMContentLoaded', () => {
   initMobileMenu();
   initUserDropdown();
   initAllCarousels();
+  initSessionSync();
 });

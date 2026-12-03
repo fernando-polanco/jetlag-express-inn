@@ -80,6 +80,11 @@ require __DIR__ . '/includes/public-header.php';
             <span id="login-password-error" class="field-error" aria-live="polite"><?= $isLoginTab ? e($errors['password'] ?? '') : '' ?></span>
           </div>
 
+          <div class="form-group form-checkbox-group">
+            <input type="checkbox" id="login-remember" name="remember_me" value="1" class="form-checkbox" checked>
+            <label for="login-remember" class="form-checkbox-label">Mantener sesión iniciada</label>
+          </div>
+
           <button type="submit" class="primary-btn auth-submit-btn">INICIAR SESIÓN</button>
         </form>
 
