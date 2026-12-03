@@ -40,7 +40,7 @@ $navItems = [
       </a>
       <div class="admin-user">
         <span class="admin-user-name"><?= e($adminUser['name'] ?? '') ?></span>
-        <a href="../index.html" class="admin-btn admin-btn--ghost">Ver sitio</a>
+        <a href="../index.php" class="admin-btn admin-btn--ghost">Ver sitio</a>
         <form method="post" action="../actions/admin-logout.php">
           <?= Security::csrfField() ?>
           <button type="submit" class="admin-btn admin-btn--danger">

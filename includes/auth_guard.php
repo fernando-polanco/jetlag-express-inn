@@ -56,7 +56,7 @@ final class AuthGuard
                 Security::logout();
                 Security::redirect('/admin/login.php');
             }
-            Security::redirect('/index.html');
+            Security::redirect('/index.php');
         }
 
         return $user;
@@ -83,7 +83,7 @@ final class AuthGuard
      */
     public static function redirectIfGuestAuthenticated(
         ?string $target = null,
-        string $default = '/index.html'
+        string $default = '/index.php'
     ): void {
         $user = self::currentActiveUser();
         if ($user !== null && $user['role'] === 'guest') {

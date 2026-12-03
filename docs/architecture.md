@@ -4,8 +4,8 @@
 
 **Jetlag Express Inn** es una aplicación web para la gestión de reservas hoteleras cerca del aeropuerto (sin pagos en línea). Actualmente se encuentra en **Etapa 2 (en desarrollo)**:
 
-- **Backend implementado (Fase 0 + Panel Admin + Autenticación de Huéspedes):** PHP 8.x nativo (PSR-12) + MySQL/MariaDB mediante PDO, seguridad centralizada, guardia de rutas (`includes/auth_guard.php`), autenticación de huéspedes (`login.php`, `actions/auth-*`), carga de imágenes, exportación CSV y gestión de catálogo/reservas en `/admin/`.
-- **Frontend público (Etapa 1 en migración):** `login.php` ya opera con PHP y MySQL; las vistas `index.html`, `availability.html`, `reservations.html` y `account.html` conservan el prototipo estático mientras se migran gradualmente a PHP en las siguientes fases.
+- **Backend implementado (Fase 0 + Panel Admin + Autenticación + Disponibilidad Pública):** PHP 8.x nativo (PSR-12) + MySQL/MariaDB mediante PDO, seguridad centralizada, guardia de rutas (`includes/auth_guard.php`), autenticación de huéspedes (`login.php`, `actions/auth-*`), catálogo público (`index.php`), buscador de disponibilidad (`availability.php`, `actions/availability-search.php`), carga de imágenes, exportación CSV y gestión de catálogo/reservas en `/admin/`.
+- **Frontend público (Etapa 1 en migración):** `index.php`, `availability.php` y `login.php` ya operan con PHP y MySQL; las vistas `reservations.html` y `account.html` conservan el prototipo estático mientras se migran gradualmente a PHP en las siguientes fases.
 
 ---
 
@@ -50,8 +50,10 @@ jetlag-express-inn/
 │   ├── Reservation.php      # Consulta, cambio de estado, cancelación y reportes
 │   ├── ImageUploader.php    # Carga segura (MIME/tamaño/dimensiones) y limpieza
 │   └── Mailer.php           # Envío de correos de confirmación/cancelación
+├── index.php                # Página principal con catálogo real y buscador rápido
+├── availability.php         # Vista independiente de resultados de disponibilidad
 ├── login.php                # Acceso y registro de huéspedes (migrado a PHP)
-└── *.html                   # Vistas públicas restantes de Etapa 1
+└── *.html                   # Vistas públicas restantes de Etapa 1 (reservations.html, account.html)
 ```
 
 ---
@@ -93,5 +95,11 @@ flowchart TD
 - **Cierre de sesión (`actions/auth-logout.php`):** Exige método `POST` y token CSRF válido (`Security::requirePost()`), destruye sesión y cookie (`Security::logout()`) y redirige a `login.php`.
 - **Guardia de rutas y redirecciones (`includes/auth_guard.php`, `Security::safeGuestRedirect()`):** `AuthGuard` centraliza `requireGuest()`, `requireAdmin()`, `requireRole()` y `currentActiveUser()` revalidando en MySQL que el usuario siga activo y tenga el rol correcto. Las redirecciones posteriores al acceso solo aceptan rutas internas de una lista blanca explícita, bloqueando *open redirects*.
 
-### 4.3 Sitio Público Restante (Etapa 1, pendiente de migración)
-- `index.html`, `availability.html`, `reservations.html` y `account.html` conservan el prototipo con JS Vanilla hasta las siguientes fases de Etapa 2.
+### 4.3 Catálogo Público y Disponibilidad Real (Implementado)
+- **Catálogo en `index.php`:** Consulta `Room::publicCatalog()` sobre `v_rooms_catalog` (`is_active = 1` y `room_type_active = 1`) para renderizar el carrusel de habitaciones con nombre, descripción, capacidad, imagen y enlace de reserva.
+- **Buscador rápido (`quick-book-form`):** `assets/js/quick-book.js` valida visualmente fechas y huéspedes y redirige a `availability.php?checkin=...&checkout=...&adults=...&children=...`. Al volver con "Modificar búsqueda", prellena los parámetros en `index.php#book`.
+- **Endpoint JSON (`actions/availability-search.php`):** Acepta `GET` con `checkin`, `checkout`, `adults` y `children` (opcional, `0` por defecto). Valida en servidor formato ISO (`Y-m-d`), llegada `>= hoy`, salida `> llegada`, máximo `30` noches, adultos `1..10`, niños `0..10` y total de huéspedes `1..10`; invoca `Room::availableRooms()` (`sp_available_rooms`) y responde JSON sin caché (`Cache-Control: no-store`, `Pragma: no-cache`) con HTTP `200` (resultados o vacío), `405` (método no permitido), `422` (parámetros inválidos) o `500` (error genérico sin exponer SQL, trazas ni credenciales).
+- **Resultados y navegación (`availability.php` + `assets/js/availability.js`):** Gestiona estados de carga, parámetros faltantes, inválidos (`422`), error de red/servidor (`500`), sin resultados (`count = 0`) y tarjetas disponibles. Si el huésped tiene sesión PHP activa (`data-authenticated="1"`), enlaza al flujo de reserva con `room=<slug>` y criterios; si no tiene sesión, redirige a `login.php?redirect=...` preservando la ruta interna segura (`Security::safeGuestRedirect()`).
+
+### 4.4 Sitio Público Restante (Etapa 1, pendiente de migración)
+- `reservations.html` y `account.html` conservan el prototipo con JS Vanilla hasta la Fase 3 de Etapa 2.

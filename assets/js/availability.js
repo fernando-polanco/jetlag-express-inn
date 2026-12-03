@@ -1,29 +1,28 @@
 'use strict';
 
-const AVAILABILITY_LOGIN_URL = 'login.php';
-
 /**
  * Resolves the navigation target when selecting an available room, routing
- * unauthenticated visitors through login.html with the full search query.
+ * unauthenticated visitors through login.php with a safe internal redirect.
  *
- * @param {string} reservationTarget Relative reservations.html URL with query.
+ * @param {string} reservationTarget Relative reservation URL with query.
+ * @param {boolean} isAuthenticated Whether the guest has an active PHP session.
+ * @param {string} loginUrl Login page URL.
  * @return {string} Final relative URL for navigation.
  */
-function resolveRoomSelectionHref(reservationTarget) {
-  const session = window.JetlagAuth
-    ? window.JetlagAuth.getActiveSession() : null;
-  if (session) {
+function resolveRoomSelectionHref(reservationTarget, isAuthenticated, loginUrl) {
+  if (isAuthenticated) {
     return reservationTarget;
   }
-  return `${AVAILABILITY_LOGIN_URL}?redirect=`
-    + `${encodeURIComponent(reservationTarget)}`;
+  const internalTarget = reservationTarget.startsWith('/')
+    ? reservationTarget : `/${reservationTarget}`;
+  return `${loginUrl}?redirect=${encodeURIComponent(internalTarget)}`;
 }
 
 /**
  * Builds an availability result card DOM fragment from the template.
  *
  * @param {HTMLTemplateElement} template Card template element.
- * @param {Object} room Room catalog entry.
+ * @param {Object} room Room catalog entry returned by the backend.
  * @param {{
  *   checkin: string,
  *   checkout: string,
@@ -31,17 +30,24 @@ function resolveRoomSelectionHref(reservationTarget) {
  *   adults: number,
  *   children: number
  * }} criteria Validated search criteria.
+ * @param {boolean} isAuthenticated Whether the guest has an active PHP session.
+ * @param {string} loginUrl Login page URL.
  * @return {DocumentFragment} Populated card fragment.
  */
-function buildAvailabilityCard(template, room, criteria) {
+function buildAvailabilityCard(
+    template, room, criteria, isAuthenticated, loginUrl) {
   const roomsApi = window.JetlagRooms;
   const fragment = template.content.cloneNode(true);
 
   const image = fragment.querySelector('[data-field="image"]');
-  image.src = `${roomsApi.ROOM_IMAGE_PATH}${room.image}`;
+  image.src = room.image_url;
   image.alt = `Vista de ${room.name}`;
 
   fragment.querySelector('[data-field="name"]').textContent = room.name;
+  const roomTypeEl = fragment.querySelector('[data-field="room-type"]');
+  if (roomTypeEl) {
+    roomTypeEl.textContent = room.room_type_name || '';
+  }
   fragment.querySelector('[data-field="description"]').textContent =
     room.description;
   fragment.querySelector('[data-field="capacity"]').textContent =
@@ -54,7 +60,7 @@ function buildAvailabilityCard(template, room, criteria) {
     roomsApi.formatGuests(criteria.adults, criteria.children);
 
   const targetUrl = roomsApi.buildReservationUrl({
-    room: room.id,
+    room: room.slug,
     checkin: criteria.checkin,
     checkout: criteria.checkout,
     adults: criteria.adults,
@@ -62,11 +68,8 @@ function buildAvailabilityCard(template, room, criteria) {
   });
 
   const bookLink = fragment.querySelector('[data-field="book-link"]');
-  bookLink.href = resolveRoomSelectionHref(targetUrl);
-  bookLink.addEventListener('click', (event) => {
-    event.preventDefault();
-    window.location.href = resolveRoomSelectionHref(targetUrl);
-  });
+  bookLink.href = resolveRoomSelectionHref(
+      targetUrl, isAuthenticated, loginUrl);
 
   return fragment;
 }
@@ -76,6 +79,7 @@ function buildAvailabilityCard(template, room, criteria) {
  */
 function initAvailabilityPage() {
   const roomsApi = window.JetlagRooms;
+  const pageSection = document.querySelector('.availability-page');
   const criteriaBar = document.getElementById('availability-criteria-bar');
   const resultsCountEl = document.getElementById('availability-results-count');
   const loadingEl = document.getElementById('availability-loading');
@@ -83,6 +87,7 @@ function initAvailabilityPage() {
   const invalidEl = document.getElementById('availability-invalid');
   const invalidListEl = document.getElementById('availability-invalid-list');
   const errorEl = document.getElementById('availability-error');
+  const errorMsgEl = document.getElementById('availability-error-message');
   const emptyEl = document.getElementById('availability-empty');
   const listEl = document.getElementById('availability-list');
   const cardTemplate = document.getElementById('availability-card-template');
@@ -91,10 +96,15 @@ function initAvailabilityPage() {
   const emptyModifyLink = document.getElementById('empty-modify-link');
   const retryBtn = document.getElementById('availability-retry-btn');
 
-  if (!loadingEl || !missingEl || !invalidEl || !errorEl || !emptyEl
-      || !listEl || !cardTemplate) {
+  if (!pageSection || !loadingEl || !missingEl || !invalidEl || !errorEl
+      || !emptyEl || !listEl || !cardTemplate) {
     return;
   }
+
+  const searchUrl = pageSection.dataset.searchUrl
+    || 'actions/availability-search.php';
+  const loginUrl = pageSection.dataset.loginUrl || 'login.php';
+  const isAuthenticated = pageSection.dataset.authenticated === '1';
 
   /**
    * Shows only the requested state container and hides all others.
@@ -144,9 +154,29 @@ function initAvailabilityPage() {
   }
 
   /**
-   * Parses query parameters, validates criteria, and renders results or states.
+   * Renders the invalid-parameters state with error details and a return link.
+   *
+   * @param {Array<string>} messages Validation error messages.
+   * @param {Object} rawCriteria Raw query criteria to preserve on return.
    */
-  function evaluateAvailability() {
+  function renderInvalidState(messages, rawCriteria) {
+    if (invalidListEl) {
+      invalidListEl.replaceChildren(...messages.map((message) => {
+        const item = document.createElement('li');
+        item.textContent = message;
+        return item;
+      }));
+    }
+    if (invalidModifyLink) {
+      invalidModifyLink.href = roomsApi.buildModifySearchUrl(rawCriteria);
+    }
+    showOnlyState(invalidEl);
+  }
+
+  /**
+   * Queries the backend availability endpoint and renders the matching state.
+   */
+  async function evaluateAvailability() {
     showOnlyState(loadingEl);
     if (criteriaBar) {
       criteriaBar.hidden = true;
@@ -173,106 +203,73 @@ function initAvailabilityPage() {
       return;
     }
 
-    if (!rawCheckIn || !rawCheckOut || !rawAdults) {
-      const missingErrors = [];
-      if (!rawCheckIn) {
-        missingErrors.push('Falta la fecha de llegada (checkin).');
-      }
-      if (!rawCheckOut) {
-        missingErrors.push('Falta la fecha de salida (checkout).');
-      }
-      if (!rawAdults) {
-        missingErrors.push('Falta el número de adultos (adults).');
-      }
-      renderInvalidState(missingErrors, {
-        checkin: rawCheckIn,
-        checkout: rawCheckOut,
-        adults: rawAdults,
-        children: rawChildren,
-      });
-      return;
-    }
-
-    const validationErrors = [
-      roomsApi.validateCheckIn(rawCheckIn),
-      roomsApi.validateCheckOut(rawCheckIn, rawCheckOut),
-      roomsApi.validateGuestCount(
-          rawAdults, 1,
-          'Indica el número de adultos.',
-          'Debe haber al menos 1 adulto (número entero).'),
-      roomsApi.validateGuestCount(
-          rawChildren, 0, '',
-          'El número de niños debe ser un entero de 0 o más.'),
-    ].filter(Boolean);
-
-    if (validationErrors.length > 0) {
-      renderInvalidState(validationErrors, {
-        checkin: rawCheckIn,
-        checkout: rawCheckOut,
-        adults: rawAdults,
-        children: rawChildren,
-      });
-      return;
-    }
-
-    const adults = Number(rawAdults);
-    const children = rawChildren === '' ? 0 : Number(rawChildren);
-    const nights = roomsApi.countNights(rawCheckIn, rawCheckOut);
-    const criteria = {
+    const rawCriteria = {
       checkin: rawCheckIn,
       checkout: rawCheckOut,
-      nights,
-      adults,
-      children,
+      adults: rawAdults,
+      children: rawChildren,
     };
 
-    let availableRooms = [];
     try {
-      availableRooms = roomsApi.getAvailableRooms(
-          rawCheckIn, rawCheckOut, adults + children);
+      const query = new URLSearchParams({
+        checkin: rawCheckIn,
+        checkout: rawCheckOut,
+        adults: rawAdults,
+        children: rawChildren,
+      });
+      const response = await fetch(`${searchUrl}?${query.toString()}`, {
+        method: 'GET',
+        headers: {Accept: 'application/json'},
+        cache: 'no-store',
+      });
+
+      const payload = await response.json();
+      if (response.status === 422) {
+        const messages = Array.isArray(payload.errors)
+            && payload.errors.length > 0
+          ? payload.errors
+          : [payload.error || 'Algunos criterios de búsqueda no son válidos.'];
+        renderInvalidState(messages, rawCriteria);
+        return;
+      }
+
+      if (!response.ok || !payload.ok) {
+        if (errorMsgEl && payload && payload.error) {
+          errorMsgEl.textContent = payload.error;
+        }
+        showOnlyState(errorEl);
+        return;
+      }
+
+      const criteria = payload.criteria;
+      const availableRooms = Array.isArray(payload.rooms) ? payload.rooms : [];
+
+      renderCriteriaBar(criteria);
+
+      if (resultsCountEl) {
+        resultsCountEl.textContent = `Se encontraron ${roomsApi.formatCount(
+            availableRooms.length, 'habitación disponible',
+            'habitaciones disponibles')} para tu estancia.`;
+        resultsCountEl.hidden = false;
+      }
+
+      if (availableRooms.length === 0) {
+        listEl.replaceChildren();
+        showOnlyState(emptyEl);
+        return;
+      }
+
+      listEl.replaceChildren(...availableRooms.map((room) =>
+        buildAvailabilityCard(
+            cardTemplate, room, criteria, isAuthenticated, loginUrl)));
+      showOnlyState(listEl);
     } catch (error) {
+      if (errorMsgEl) {
+        errorMsgEl.textContent =
+          'No se pudo conectar con el servidor para consultar disponibilidad.';
+      }
       showOnlyState(errorEl);
-      return;
     }
-
-    renderCriteriaBar(criteria);
-
-    if (resultsCountEl) {
-      resultsCountEl.textContent = `Se encontraron ${roomsApi.formatCount(
-          availableRooms.length, 'habitación disponible',
-          'habitaciones disponibles')} para tu estancia.`;
-      resultsCountEl.hidden = false;
-    }
-
-    if (availableRooms.length === 0) {
-      listEl.replaceChildren();
-      showOnlyState(emptyEl);
-      return;
-    }
-
-    listEl.replaceChildren(...availableRooms.map(
-        (room) => buildAvailabilityCard(cardTemplate, room, criteria)));
-    showOnlyState(listEl);
-  }
-
-  /**
-   * Renders the invalid-parameters state with error details and a return link.
-   *
-   * @param {Array<string>} messages Validation error messages.
-   * @param {Object} rawCriteria Raw query criteria to preserve on return.
-   */
-  function renderInvalidState(messages, rawCriteria) {
-    if (invalidListEl) {
-      invalidListEl.replaceChildren(...messages.map((message) => {
-        const item = document.createElement('li');
-        item.textContent = message;
-        return item;
-      }));
-    }
-    if (invalidModifyLink) {
-      invalidModifyLink.href = roomsApi.buildModifySearchUrl(rawCriteria);
-    }
-    showOnlyState(invalidEl);
   }
 
   if (retryBtn) {

@@ -250,18 +250,8 @@ function isRoomAvailable(roomId, checkIn, checkOut) {
 }
 
 /**
- * Filters the room catalog by guest capacity and date availability.
- *
- * @param {string} checkIn Check-in ISO date.
- * @param {string} checkOut Check-out ISO date.
- * @param {number} totalGuests Total number of guests (adults + children).
- * @return {Array<Object>} Available rooms matching the criteria.
+ * Filters the room catalog (legacy Etapa 1 helper removed; use actions/availability-search.php).
  */
-function getAvailableRooms(checkIn, checkOut, totalGuests) {
-  return ROOMS.filter((room) =>
-    room.capacity >= totalGuests
-      && isRoomAvailable(room.id, checkIn, checkOut));
-}
 
 /**
  * Validates a selected room identifier.
@@ -404,11 +394,11 @@ function buildSearchParams(criteria) {
  *   adults: number,
  *   children: number
  * }} criteria Validated search parameters.
- * @return {string} Relative URL to availability.html with query string.
+ * @return {string} Relative URL to availability.php with query string.
  */
 function buildAvailabilityUrl(criteria) {
   const params = buildSearchParams(criteria);
-  return `availability.html?${params.toString()}`;
+  return `availability.php?${params.toString()}`;
 }
 
 /**
@@ -420,15 +410,15 @@ function buildAvailabilityUrl(criteria) {
  *   adults?: number|string,
  *   children?: number|string
  * }} [criteria] Previous search parameters to preserve.
- * @return {string} Relative URL to index.html#book with optional query string.
+ * @return {string} Relative URL to index.php#book with optional query string.
  */
 function buildModifySearchUrl(criteria) {
   if (!criteria) {
-    return 'index.html#book';
+    return 'index.php#book';
   }
   const params = buildSearchParams(criteria);
   const query = params.toString();
-  return query ? `index.html?${query}#book` : 'index.html#book';
+  return query ? `index.php?${query}#book` : 'index.php#book';
 }
 
 /**
@@ -461,7 +451,6 @@ window.JetlagRooms = {
   formatCount,
   formatDisplayDate,
   formatGuests,
-  getAvailableRooms,
   getRoomById,
   getStoredReservations,
   getTodayIso,
