@@ -57,7 +57,7 @@ Todas las vistas comparten la misma estructura de `<header>`, `<nav>` y `<footer
 ### 3.2 Capa de Estilos (CSS Modular)
 - **`variables.css`**: Define la paleta cromática y fuentes en `:root`.
 - **`style.css`**: Implementa la barra de navegación fija/responsiva, el menú desplegable del usuario autenticado (`#user-dropdown`), carruseles reutilizables y el pie de página.
-- **`home.css`**, **`auth.css`**, **`reservations.css`**: Hojas de estilo específicas por vista siguiendo enfoque *mobile-first* (`min-width`).
+- **`home.css`**, **`auth.css`**, **`reservations.css`**: Hojas de estilo específicas por vista siguiendo enfoque *mobile-first* (`min-width`). `reservations.css` incluye además reglas `@page` y `@media print` para optimizar la impresión de confirmaciones e historial.
 
 ### 3.3 Capa de Lógica Frontend (JavaScript ES6+)
 - **`main.js`**:
@@ -76,6 +76,7 @@ Todas las vistas comparten la misma estructura de `<header>`, `<nav>` y `<footer
 - **`booking.js`**:
   - Verifica sesión activa al cargar `reservations.html`; si no existe, redirige a `login.html?redirect=...`.
   - Consume `window.JetlagRooms` para validar fechas, capacidad y disponibilidad, precarga parámetros URL (`room`, `checkin`, `checkout`, `adults`, `children`) mediante `applyQueryPrefill()`, genera códigos únicos (`JEX-XXXXXX`), persiste en `localStorage` y renderiza el historial con `<template id="reservation-card-template">`.
+  - Genera y descarga comprobantes HTML5 autónomos (`comprobante-JEX-XXXXXX.html`) mediante `Blob` y `URL.createObjectURL` verificando propiedad de la reserva (`findOwnedReservationByCode`) y escapando datos dinámicos (`escapeHtml`).
 
 ---
 
@@ -96,4 +97,6 @@ flowchart TD
   D -->|Enviar formulario válido| F["Guardar en localStorage (jetlag_reservations)"]
   F --> G["Mostrar confirmación visual y correo simulado"]
   G --> H["Actualizar historial en #mis-reservas"]
+  G --> I["Descargar comprobante (.html) o imprimir (@media print)"]
+  H --> I
 ```
