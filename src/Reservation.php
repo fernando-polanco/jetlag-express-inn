@@ -80,15 +80,50 @@ final class Reservation
     ): array {
         $term = mb_substr(trim($term), 0, 100);
         $status = isset(self::STATUS_LABELS[$status]) ? $status : '';
-        return Database::call(
-            'CALL sp_search_reservations(:term, :status, :from_date, :to_date)',
-            [
-                'term' => addcslashes($term, '%_\\'),
-                'status' => $status,
-                'from_date' => self::parseDate($from),
-                'to_date' => self::parseDate($to),
-            ]
-        );
+        $fromDate = self::parseDate($from);
+        $toDate = self::parseDate($to);
+
+        $sql = 'SELECT id, code, user_id, guest_name, guest_email, room_id, room_slug,
+                       room_name, room_type_name, check_in, check_out, nights, adults,
+                       children, total_guests, contact_email, status, confirmation_sent_at,
+                       created_at
+                FROM v_reservations_detail
+                WHERE 1 = 1';
+        $params = [];
+
+        if ($term !== '') {
+            $like = '%' . addcslashes($term, '%_\\') . '%';
+            $sql .= ' AND (code LIKE :term_code OR guest_name LIKE :term_guest
+                          OR guest_email LIKE :term_gemail OR contact_email LIKE :term_cemail
+                          OR room_name LIKE :term_room)';
+            $params['term_code'] = $like;
+            $params['term_guest'] = $like;
+            $params['term_gemail'] = $like;
+            $params['term_cemail'] = $like;
+            $params['term_room'] = $like;
+        }
+
+        if ($status !== '') {
+            $sql .= ' AND status = :status';
+            $params['status'] = $status;
+        }
+
+        if ($fromDate !== null) {
+            $sql .= ' AND check_in >= :from_date';
+            $params['from_date'] = $fromDate;
+        }
+
+        if ($toDate !== null) {
+            $sql .= ' AND check_in <= :to_date';
+            $params['to_date'] = $toDate;
+        }
+
+        $sql .= ' ORDER BY check_in DESC, id DESC';
+
+        $stmt = Database::connection()->prepare($sql);
+        $stmt->execute($params);
+
+        return $stmt->fetchAll();
     }
 
     public static function findByCode(string $code): ?array
@@ -165,10 +200,38 @@ final class Reservation
 
     public static function setStatus(string $code, string $status): void
     {
+        $normalizedCode = strtoupper(trim($code));
+        if (preg_match('/^JEX-[A-Z0-9]{6}$/', $normalizedCode) !== 1) {
+            throw new DomainException('El código de reserva no es válido.');
+        }
+
+        if (!in_array($status, ['completed', 'cancelled'], true)) {
+            throw new DomainException('El estado indicado no es válido.');
+        }
+
+        if ($status === 'completed') {
+            $reservation = self::findByCode($normalizedCode);
+            if ($reservation === null) {
+                throw new DomainException('La reserva indicada no existe.');
+            }
+            if ($reservation['status'] === 'completed') {
+                throw new DomainException('La reserva ya se encuentra en ese estado.');
+            }
+            if ($reservation['status'] !== 'confirmed') {
+                throw new DomainException('Una reserva cancelada o finalizada no puede cambiar de estado.');
+            }
+            $today = (new DateTimeImmutable('today'))->format('Y-m-d');
+            if (substr((string) $reservation['check_in'], 0, 10) > $today) {
+                throw new DomainException(
+                    'Solo se pueden marcar como finalizadas las reservas cuya fecha de llegada ya inició.'
+                );
+            }
+        }
+
         try {
             Database::call(
                 'CALL sp_set_reservation_status(:code, :status)',
-                ['code' => $code, 'status' => $status]
+                ['code' => $normalizedCode, 'status' => $status]
             );
         } catch (PDOException $e) {
             throw Database::translate($e);
