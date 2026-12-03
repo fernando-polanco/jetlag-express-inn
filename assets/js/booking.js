@@ -1,4 +1,5 @@
-'use strict';
+(() => {
+  'use strict';
 
 const RESERVATION_CODE_PREFIX = 'JEX';
 const RESERVATION_CODE_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
@@ -7,6 +8,12 @@ const LOGIN_PAGE_URL = 'login.html';
 const BOOKING_EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const TAB_HASHES = {form: '#nueva-reserva', history: '#mis-reservas'};
 const STATUS_LABELS = {confirmed: 'Confirmada', completed: 'Finalizada'};
+const HOTEL_INFO = {
+  name: 'Jetlag Express Inn',
+  address: 'C. 15 410, Paseos de Chenkú, 97219 Mérida, Yucatán.',
+  phone: '+52 (999) 657 5243',
+  email: 'contacto@jetlagexpressinn.com',
+};
 
 const {
   MAX_NIGHTS,
@@ -52,6 +59,313 @@ function generateReservationCode(existing) {
 
 function getReservationStatus(reservation) {
   return reservation.checkOut < getTodayIso() ? 'completed' : 'confirmed';
+}
+
+/**
+ * Escapes HTML special characters to prevent markup injection.
+ *
+ * @param {string|number} value Raw value to escape.
+ * @return {string} Escaped string safe for HTML interpolation.
+ */
+function escapeHtml(value) {
+  return String(value)
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#39;');
+}
+
+/**
+ * Formats an ISO timestamp into a readable Spanish date and time string.
+ *
+ * @param {string} isoDateTime ISO 8601 timestamp string.
+ * @return {string} Formatted timestamp or empty string if unavailable.
+ */
+function formatCreatedAt(isoDateTime) {
+  if (!isoDateTime || typeof isoDateTime !== 'string') {
+    return '';
+  }
+  const date = new Date(isoDateTime);
+  if (Number.isNaN(date.getTime())) {
+    return '';
+  }
+  return new Intl.DateTimeFormat('es-MX', {
+    dateStyle: 'medium',
+    timeStyle: 'short',
+  }).format(date);
+}
+
+/**
+ * Finds a stored reservation by code only if it belongs to the active user.
+ *
+ * @param {string} code Unique reservation code.
+ * @param {string} ownerEmail Authenticated user's email address.
+ * @return {Object|null} Matching reservation record or null if not owned.
+ */
+function findOwnedReservationByCode(code, ownerEmail) {
+  if (!code || !ownerEmail) {
+    return null;
+  }
+  return getUserReservations(ownerEmail).find(
+      (reservation) => reservation.code === code) || null;
+}
+
+/**
+ * Builds a standalone, print-ready HTML5 voucher for a reservation.
+ *
+ * @param {Object} reservation Stored reservation record.
+ * @return {string} Complete HTML5 document string.
+ */
+function buildVoucherHtml(reservation) {
+  const status = getReservationStatus(reservation);
+  const statusLabel = STATUS_LABELS[status] || 'Confirmada';
+  const room = getRoomById(reservation.roomId);
+  const roomName = reservation.roomName || (room ? room.name : '');
+  const createdAtText = formatCreatedAt(reservation.createdAt);
+  const createdRow = createdAtText
+    ? `<div class="row"><dt>Fecha de registro</dt>`
+      + `<dd>${escapeHtml(createdAtText)}</dd></div>`
+    : '';
+
+  return `<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Comprobante ${escapeHtml(reservation.code)} | `
+    + `${escapeHtml(HOTEL_INFO.name)}</title>
+  <style>
+    @page {
+      margin: 1.5cm;
+      size: auto;
+    }
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+    body {
+      background: #f7f8fa;
+      color: #282834;
+      font-family: 'Segoe UI', Arial, sans-serif;
+      line-height: 1.5;
+      padding: 24px 16px;
+    }
+    .voucher {
+      background: #fff;
+      border: 1px solid #d9dce1;
+      border-top: 6px solid #7fc142;
+      border-radius: 8px;
+      margin: 0 auto;
+      max-width: 720px;
+      padding: 32px;
+    }
+    .voucher-header {
+      border-bottom: 1px solid #d9dce1;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 16px;
+      justify-content: space-between;
+      margin-bottom: 24px;
+      padding-bottom: 18px;
+    }
+    .hotel-name {
+      color: #282834;
+      font-size: 24px;
+      font-weight: 700;
+    }
+    .hotel-meta {
+      color: #5a5d66;
+      font-size: 13px;
+      margin-top: 4px;
+    }
+    .voucher-badge-wrap {
+      text-align: right;
+    }
+    .voucher-title {
+      color: #5a5d66;
+      font-size: 12px;
+      font-weight: 600;
+      letter-spacing: 0.6px;
+      text-transform: uppercase;
+    }
+    .voucher-code {
+      color: #282834;
+      font-size: 20px;
+      font-weight: 700;
+      margin: 2px 0 6px;
+    }
+    .status-pill {
+      border: 1px solid #2e7d32;
+      border-radius: 999px;
+      color: #2e7d32;
+      display: inline-block;
+      font-size: 12px;
+      font-weight: 600;
+      padding: 2px 10px;
+      text-transform: uppercase;
+    }
+    .section-title {
+      color: #282834;
+      font-size: 15px;
+      font-weight: 600;
+      margin: 20px 0 10px;
+    }
+    .details {
+      border: 1px solid #d9dce1;
+      border-radius: 6px;
+      padding: 4px 16px;
+    }
+    .row {
+      border-bottom: 1px solid #d9dce1;
+      display: flex;
+      gap: 16px;
+      justify-content: space-between;
+      padding: 10px 0;
+    }
+    .row:last-child {
+      border-bottom: none;
+    }
+    .row dt {
+      color: #5a5d66;
+      font-size: 13px;
+    }
+    .row dd {
+      color: #282834;
+      font-size: 14px;
+      font-weight: 600;
+      text-align: right;
+    }
+    .voucher-footer {
+      border-top: 1px solid #d9dce1;
+      color: #5a5d66;
+      font-size: 12px;
+      margin-top: 24px;
+      padding-top: 14px;
+      text-align: center;
+    }
+    .print-hint {
+      color: #5a5d66;
+      font-size: 12px;
+      margin-top: 12px;
+      text-align: center;
+    }
+    @media print {
+      body {
+        background: #fff;
+        color: #000;
+        padding: 0;
+      }
+      .voucher {
+        border: 1px solid #d9dce1;
+        border-radius: 0;
+        max-width: 100%;
+        padding: 20px;
+      }
+      .print-hint {
+        display: none;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main class="voucher">
+    <header class="voucher-header">
+      <div>
+        <h1 class="hotel-name">${escapeHtml(HOTEL_INFO.name)}</h1>
+        <p class="hotel-meta">${escapeHtml(HOTEL_INFO.address)}</p>
+        <p class="hotel-meta">Tel: ${escapeHtml(HOTEL_INFO.phone)} | `
+          + `${escapeHtml(HOTEL_INFO.email)}</p>
+      </div>
+      <div class="voucher-badge-wrap">
+        <p class="voucher-title">Comprobante de reservación</p>
+        <p class="voucher-code">${escapeHtml(reservation.code)}</p>
+        <span class="status-pill">${escapeHtml(statusLabel)}</span>
+      </div>
+    </header>
+
+    <h2 class="section-title">Datos del huésped y estancia</h2>
+    <dl class="details">
+      <div class="row">
+        <dt>Huésped</dt>
+        <dd>${escapeHtml(reservation.guestName || 'Huésped')}</dd>
+      </div>
+      <div class="row">
+        <dt>Correo de contacto</dt>
+        <dd>${escapeHtml(reservation.contactEmail)}</dd>
+      </div>
+      <div class="row">
+        <dt>Habitación</dt>
+        <dd>${escapeHtml(roomName)}</dd>
+      </div>
+      <div class="row">
+        <dt>Fecha de llegada</dt>
+        <dd>${escapeHtml(formatDisplayDate(reservation.checkIn))}</dd>
+      </div>
+      <div class="row">
+        <dt>Fecha de salida</dt>
+        <dd>${escapeHtml(formatDisplayDate(reservation.checkOut))}</dd>
+      </div>
+      <div class="row">
+        <dt>Noches</dt>
+        <dd>${escapeHtml(formatCount(reservation.nights, 'noche', 'noches'))}</dd>
+      </div>
+      <div class="row">
+        <dt>Adultos</dt>
+        <dd>${escapeHtml(formatCount(reservation.adults, 'adulto', 'adultos'))}</dd>
+      </div>
+      <div class="row">
+        <dt>Niños</dt>
+        <dd>${escapeHtml(formatCount(reservation.children, 'niño', 'niños'))}</dd>
+      </div>
+      ${createdRow}
+    </dl>
+
+    <footer class="voucher-footer">
+      <p>Presenta este comprobante al llegar a recepción. `
+        + `Este documento es informativo y no constituye un comprobante fiscal `
+        + `ni de pago.</p>
+    </footer>
+  </main>
+  <p class="print-hint">Puedes imprimir o guardar este comprobante como PDF `
+    + `desde tu navegador (Ctrl+P / Cmd+P).</p>
+</body>
+</html>`;
+}
+
+/**
+ * Generates and downloads a standalone HTML voucher for an owned reservation.
+ *
+ * @param {string} code Unique reservation code.
+ * @param {{email: string}} session Active user session.
+ */
+function downloadReservationVoucher(code, session) {
+  const reservation = findOwnedReservationByCode(code, session.email);
+  if (!reservation) {
+    return;
+  }
+
+  const html = buildVoucherHtml(reservation);
+  const safeCode = String(reservation.code).replace(/[^A-Za-z0-9_-]/g, '');
+  const fileName = `comprobante-${safeCode || 'reserva'}.html`;
+  const blob = new Blob([html], {type: 'text/html;charset=utf-8'});
+  const objectUrl = URL.createObjectURL(blob);
+  const link = document.createElement('a');
+
+  link.href = objectUrl;
+  link.download = fileName;
+  link.hidden = true;
+  document.body.appendChild(link);
+
+  try {
+    link.click();
+  } finally {
+    document.body.removeChild(link);
+    window.setTimeout(() => {
+      URL.revokeObjectURL(objectUrl);
+    }, 1000);
+  }
 }
 
 
@@ -265,6 +579,11 @@ function initReservationForm(session) {
     emailInput.value = session.email;
     updateDateLimits();
     updateSummary();
+    const downloadBtn = document.getElementById(
+        'download-confirmation-voucher-btn');
+    if (downloadBtn) {
+      downloadBtn.dataset.reservationCode = '';
+    }
     confirmationEl.hidden = true;
     form.hidden = false;
   }
@@ -321,6 +640,12 @@ function initReservationForm(session) {
         + ` está confirmada del ${checkInText} al ${checkOutText}`
         + ` (${formatCount(reservation.nights, 'noche', 'noches')}).`
         + ' ¡Te esperamos!');
+
+    const downloadBtn = document.getElementById(
+        'download-confirmation-voucher-btn');
+    if (downloadBtn) {
+      downloadBtn.dataset.reservationCode = reservation.code;
+    }
 
     form.hidden = true;
     confirmationEl.hidden = false;
@@ -472,6 +797,15 @@ function buildReservationCard(template, reservation) {
   badge.textContent = STATUS_LABELS[status];
   badge.classList.add(`is-${status}`);
 
+  const downloadBtn = fragment.querySelector(
+      '[data-action="download-voucher"]');
+  if (downloadBtn) {
+    downloadBtn.dataset.reservationCode = reservation.code;
+    downloadBtn.setAttribute(
+        'aria-label',
+        `Descargar comprobante de la reserva ${reservation.code}`);
+  }
+
   fragment.querySelector('.reservation-card')
       .classList.toggle('is-past', status === 'completed');
   return fragment;
@@ -512,6 +846,38 @@ function renderReservations(session) {
       + `registrada${reservations.length === 1 ? '' : 's'}.`;
 }
 
+/**
+ * Binds voucher download handlers for confirmation and reservation history.
+ *
+ * @param {{email: string}} session Active user session.
+ */
+function initVoucherDownloadActions(session) {
+  const confirmationBtn = document.getElementById(
+      'download-confirmation-voucher-btn');
+  if (confirmationBtn) {
+    confirmationBtn.addEventListener('click', () => {
+      const code = confirmationBtn.dataset.reservationCode;
+      if (code) {
+        downloadReservationVoucher(code, session);
+      }
+    });
+  }
+
+  const historyPanel = document.getElementById('my-reservations-panel');
+  if (historyPanel) {
+    historyPanel.addEventListener('click', (event) => {
+      const button = event.target.closest('[data-action="download-voucher"]');
+      if (!button) {
+        return;
+      }
+      const code = button.dataset.reservationCode;
+      if (code) {
+        downloadReservationVoucher(code, session);
+      }
+    });
+  }
+}
+
 document.addEventListener('DOMContentLoaded', () => {
 
   const session = window.JetlagAuth ? window.JetlagAuth.getActiveSession() : null;
@@ -529,5 +895,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
   initBookingTabs();
   initReservationForm(session);
+  initVoucherDownloadActions(session);
   renderReservations(session);
 });
+})();
