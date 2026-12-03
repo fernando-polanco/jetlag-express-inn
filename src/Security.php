@@ -164,6 +164,7 @@ final class Security
 
     public static function logout(): void
     {
+        self::clearRememberCookie();
         $_SESSION = [];
         if (session_status() === PHP_SESSION_ACTIVE) {
             if (ini_get('session.use_cookies')) {
@@ -178,6 +179,69 @@ final class Security
             }
             session_destroy();
         }
+    }
+
+    /**
+     * Emite una cookie persistente HttpOnly para restaurar la sesión de huésped.
+     */
+    public static function issueRememberCookie(int $userId): void
+    {
+        if (PHP_SAPI === 'cli' || headers_sent()) {
+            return;
+        }
+
+        $token = RememberToken::issue($userId, REMEMBER_COOKIE_DAYS);
+        $expires = time() + (REMEMBER_COOKIE_DAYS * 86400);
+        setcookie(REMEMBER_COOKIE_NAME, $token, self::rememberCookieOptions($expires));
+        $_COOKIE[REMEMBER_COOKIE_NAME] = $token;
+    }
+
+    /**
+     * Revoca el token persistente en base de datos y expira la cookie en el navegador.
+     */
+    public static function clearRememberCookie(): void
+    {
+        $rawToken = $_COOKIE[REMEMBER_COOKIE_NAME] ?? null;
+        if (is_string($rawToken) && $rawToken !== '') {
+            RememberToken::revokeByToken($rawToken);
+        }
+        unset($_COOKIE[REMEMBER_COOKIE_NAME]);
+
+        if (PHP_SAPI === 'cli' || headers_sent()) {
+            return;
+        }
+
+        setcookie(REMEMBER_COOKIE_NAME, '', self::rememberCookieOptions(time() - 42000));
+    }
+
+    /**
+     * Intenta restaurar la sesión de un huésped a partir de la cookie persistente.
+     *
+     * @return array<string, mixed>|null
+     */
+    public static function restoreFromRememberCookie(): ?array
+    {
+        $rawToken = $_COOKIE[REMEMBER_COOKIE_NAME] ?? null;
+        if (!is_string($rawToken) || $rawToken === '') {
+            return null;
+        }
+
+        $result = RememberToken::consumeAndRotate($rawToken, REMEMBER_COOKIE_DAYS);
+        if ($result === null) {
+            self::clearRememberCookie();
+            return null;
+        }
+
+        $user = $result['user'];
+        self::login($user);
+
+        if (PHP_SAPI !== 'cli' && !headers_sent()) {
+            $expires = time() + (REMEMBER_COOKIE_DAYS * 86400);
+            setcookie(REMEMBER_COOKIE_NAME, $result['token'], self::rememberCookieOptions($expires));
+            $_COOKIE[REMEMBER_COOKIE_NAME] = $result['token'];
+        }
+
+        return $user;
     }
 
     public static function currentUser(): ?array
@@ -311,6 +375,22 @@ final class Security
 
         return [
             'lifetime' => $expires,
+            'path' => $cookiePath,
+            'secure' => self::isHttps(),
+            'httponly' => true,
+            'samesite' => 'Lax',
+        ];
+    }
+
+    /**
+     * @return array{expires: int, path: string, secure: bool, httponly: bool, samesite: string}
+     */
+    private static function rememberCookieOptions(int $expires): array
+    {
+        $cookiePath = BASE_URL === '' ? '/' : BASE_URL . '/';
+
+        return [
+            'expires' => $expires,
             'path' => $cookiePath,
             'secure' => self::isHttps(),
             'httponly' => true,

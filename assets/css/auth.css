@@ -122,6 +122,27 @@
   color: var(--color-status-success);
 }
 
+.form-checkbox-group {
+  align-items: center;
+  display: flex;
+  gap: 8px;
+}
+
+.form-checkbox {
+  accent-color: var(--color-primary);
+  cursor: pointer;
+  height: 16px;
+  width: 16px;
+}
+
+.form-checkbox-group .form-checkbox-label {
+  color: var(--color-text-secondary);
+  cursor: pointer;
+  font-size: 14px;
+  font-weight: 400;
+  margin-bottom: 0;
+}
+
 .auth-submit-btn {
   border: none;
   border-radius: 4px;

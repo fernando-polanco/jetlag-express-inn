@@ -12,6 +12,7 @@ Security::requirePost($expectsJson);
 
 $email = trim((string) ($_POST['email'] ?? ''));
 $password = (string) ($_POST['password'] ?? '');
+$rememberMe = (string) ($_POST['remember_me'] ?? '') === '1';
 $redirect = Security::safeGuestRedirect((string) ($_POST['redirect'] ?? ''));
 
 $errors = [];
@@ -62,16 +63,23 @@ if ($user === null || $user['role'] !== 'guest') {
 }
 
 Security::login($user);
+if ($rememberMe) {
+    Security::issueRememberCookie((int) $user['id']);
+} else {
+    Security::clearRememberCookie();
+}
 
 if ($expectsJson) {
     Security::json([
         'ok' => true,
         'message' => '¡Bienvenido de nuevo, ' . $user['name'] . '! Redirigiendo...',
         'redirect' => App::url($redirect),
+        'remember' => $rememberMe,
         'user' => [
             'name' => $user['name'],
             'email' => $user['email'],
             'role' => $user['role'],
+            'avatar_path' => $user['avatar_path'] ?? null,
         ],
     ], 200);
 }

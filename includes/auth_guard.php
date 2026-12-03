@@ -14,7 +14,7 @@ final class AuthGuard
     {
         $session = Security::currentUser();
         if ($session === null || !isset($session['id'])) {
-            return null;
+            return Security::restoreFromRememberCookie();
         }
 
         $user = User::findById((int) $session['id']);
