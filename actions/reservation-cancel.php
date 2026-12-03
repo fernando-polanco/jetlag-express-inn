@@ -34,8 +34,20 @@ try {
     ], 500);
 }
 
+$emailSent = false;
+if ($updated !== null && ($updated['status'] ?? '') === 'cancelled') {
+    $emailSent = Mailer::sendReservationCancellation($updated);
+}
+
+$message = $emailSent
+    ? 'La reserva ' . $code . ' fue cancelada correctamente. Enviamos la notificación a '
+        . $updated['contact_email'] . '.'
+    : 'La reserva ' . $code . ' fue cancelada correctamente, pero no fue posible enviar '
+        . 'la notificación por correo.';
+
 Security::json([
     'ok' => true,
-    'message' => 'La reserva ' . $code . ' fue cancelada correctamente.',
+    'email_sent' => $emailSent,
+    'message' => $message,
     'reservation' => $updated !== null ? Reservation::toPublicArray($updated) : null,
 ]);

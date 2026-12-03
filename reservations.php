@@ -168,6 +168,9 @@ require __DIR__ . '/includes/public-header.php';
                   </p>
                   <p class="email-preview-meta"><strong>Correo:</strong> <span id="confirmation-email"></span></p>
                   <p class="email-preview-meta"><strong>Referencia:</strong> <span id="confirmation-subject"></span></p>
+                  <p class="email-preview-meta"><strong>Notificación:</strong>
+                    <span id="confirmation-email-status"></span>
+                  </p>
                   <p id="confirmation-body" class="email-preview-body"></p>
                 </div>
 

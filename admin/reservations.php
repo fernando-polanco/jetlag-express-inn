@@ -75,6 +75,7 @@ require __DIR__ . '/../includes/admin-header.php';
                   <th scope="col">Salida</th>
                   <th scope="col">Huéspedes</th>
                   <th scope="col">Estado</th>
+                  <th scope="col">Notificación</th>
                   <th scope="col">Acciones</th>
                 </tr>
               </thead>
@@ -94,6 +95,15 @@ require __DIR__ . '/../includes/admin-header.php';
                       <span class="admin-badge is-<?= e($row['status']) ?>">
                         <?= e(Reservation::STATUS_LABELS[$row['status']] ?? $row['status']) ?>
                       </span>
+                    </td>
+                    <td>
+                      <?php if ($row['status'] === 'cancelled') : ?>
+                        —
+                      <?php elseif (!empty($row['confirmation_sent_at'])) : ?>
+                        <span class="admin-badge is-confirmed">Enviada</span>
+                      <?php else : ?>
+                        <span class="admin-badge is-inactive">Pendiente</span>
+                      <?php endif; ?>
                     </td>
                     <td>
                       <a href="reservation-detail.php?code=<?= e(rawurlencode($row['code'])) ?>" class="admin-btn admin-btn--ghost">Ver</a>

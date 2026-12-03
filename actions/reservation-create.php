@@ -123,8 +123,32 @@ if ($created === null) {
     ], 500);
 }
 
+$emailSent = false;
+if (($created['status'] ?? '') === 'confirmed' && empty($created['confirmation_sent_at'])) {
+    $emailSent = Mailer::sendReservationConfirmation($created);
+    if ($emailSent) {
+        try {
+            Reservation::markNotified($code);
+            $refreshed = Reservation::findOwnedByCode($code, $userId);
+            if ($refreshed !== null) {
+                $created = $refreshed;
+            }
+        } catch (Throwable $e) {
+            error_log('reservation-create markNotified error: ' . $e->getMessage());
+        }
+    }
+}
+
+$message = $emailSent
+    ? 'Tu reserva quedó confirmada con el código ' . $code
+        . '. Enviamos la confirmación a ' . $created['contact_email'] . '.'
+    : 'Tu reserva quedó confirmada con el código ' . $code
+        . ', pero no fue posible enviar el correo de confirmación en este momento. '
+        . 'Puedes descargar tu comprobante aquí o solicitar el reenvío con el hotel.';
+
 Security::json([
     'ok' => true,
-    'message' => 'Tu reserva quedó confirmada con el código ' . $code . '.',
+    'email_sent' => $emailSent,
+    'message' => $message,
     'reservation' => Reservation::toPublicArray($created),
 ], 201);

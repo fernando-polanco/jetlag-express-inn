@@ -7,8 +7,8 @@ Proyecto de la materia Desarrollo de Aplicaciones Web.
 
 **Etapa 2 (en desarrollo):** migración a backend con **PHP 8.x nativo**, **MySQL/MariaDB (PDO)** y notificaciones por correo electrónico.
 
-- **Implementado:** Base de datos relacional (`database/schema.sql`, `seed.sql`), conexión PDO validada, panel de administración (`/admin/`) con gestión de habitaciones, tipos y reservas, autenticación real de huéspedes (`login.php`, `actions/auth-*.php`, `includes/auth_guard.php`), catálogo público y buscador de disponibilidad (`index.php`, `availability.php`, `actions/availability-search.php`), flujo completo de reservas de huéspedes (`reservations.php`, `actions/reservation-*.php` con creación atómica, historial, cancelación y comprobantes reales), seguridad (sesiones, CSRF, encabezados HTTP, protección de directorios) y guías técnicas.
-- **Pendiente:** Gestión de cuenta y envío automático de notificaciones por correo (`Mailer.php`) desde el flujo de reservas (actualmente `account.html` conserva el prototipo de Etapa 1).
+- **Implementado:** Base de datos relacional (`database/schema.sql`, `seed.sql`), conexión PDO validada, panel de administración (`/admin/`) con gestión de habitaciones, tipos, reservas y reenvío de notificaciones, autenticación real de huéspedes (`login.php`, `actions/auth-*.php`, `includes/auth_guard.php`), catálogo público y buscador de disponibilidad (`index.php`, `availability.php`, `actions/availability-search.php`), flujo completo de reservas de huéspedes (`reservations.php`, `actions/reservation-*.php` con creación atómica, historial, cancelación, comprobantes reales y notificaciones transaccionales UTF-8 vía `Mailer.php`), seguridad (sesiones, CSRF, encabezados HTTP, protección de directorios) y guías técnicas.
+- **Pendiente:** Gestión de cuenta en PHP (`account.html` conserva el prototipo de Etapa 1 hasta la Fase 5).
 
 ## Stack tecnológico
 
