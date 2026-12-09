@@ -3,12 +3,11 @@
 Sitio web para gestionar reservas de un hotel cercano al aeropuerto (sin pagos en línea).
 Proyecto de la materia Desarrollo de Aplicaciones Web.
 
-## Etapa actual
+## Integrantes del equipo
 
-**Etapa 2 (en desarrollo):** migración a backend con **PHP 8.x nativo**, **MySQL/MariaDB (PDO)** y notificaciones por correo electrónico.
-
-- **Implementado:** Base de datos relacional (`database/schema.sql`, `seed.sql`, `migrations/`), conexión PDO validada, panel de administración (`/admin/`) con gestión de habitaciones, tipos, reservas, búsqueda AJAX/JSON, exportación CSV y reenvío de notificaciones, autenticación real de huéspedes (`login.php`, `actions/auth-*.php`, `includes/auth_guard.php`), catálogo público y vistas dedicadas (`index.php`, `rooms.php`, `about.php`, `availability.php`, `contact.php`), flujo completo de reservas de huéspedes (`reservations.php`, `actions/reservation-*.php` con creación atómica, historial, cancelación, comprobantes reales y notificaciones transaccionales UTF-8 vía `Mailer.php`), gestión de perfil y carga segura de avatares (`account.php`, `actions/account-*.php`, `assets/uploads/avatars/`), seguridad (sesiones, CSRF, encabezados HTTP, protección de directorios) y guías técnicas.
-- **Pendiente de validación externa:** Pruebas de entrega real de correos vía SMTP/Sendmail en entorno con credenciales de correo activas y verificación manual en Linux/macOS.
+|<img src="assets/team/roberto.jpg" width="250" height="300" >|<img src="assets/team/joel.jpeg" width="250" height="300" >|<img src="assets/team/ruben.jpeg" width="250" height="300" >|<img src="assets/team/polanco.jpg" width="250" height="300" >|
+|:---:|:---:|:---:|:---:|
+|**Azarcoya Fajardo<br>Roberto Carlos**|**Basto Chavarría<br>Joel Humberto**|**Loría Pech<br>Moisés Rubén**|**Polanco Casares<br>Fernando**|
 
 ## Stack tecnológico
 
@@ -46,9 +45,3 @@ Proyecto de la materia Desarrollo de Aplicaciones Web.
 - [Base de datos](docs/database.md)
 - [Recursos, paleta y herramientas](docs/resources.md)
 - [Lista de requisitos (To Do)](docs/todo.md)
-
-## Integrantes del equipo
-
-|<img src="assets/team/roberto.jpg" width="250" height="300" >|<img src="assets/team/joel.jpeg" width="250" height="300" >|<img src="assets/team/ruben.jpeg" width="250" height="300" >|<img src="assets/team/polanco.jpg" width="250" height="300" >|
-|:---:|:---:|:---:|:---:|
-|**Azarcoya Fajardo<br>Roberto Carlos**|**Basto Chavarría<br>Joel Humberto**|**Loría Pech<br>Moisés Rubén**|**Polanco Casares<br>Fernando**|
